@@ -51,6 +51,7 @@ const WORKFLOWS = new Set([
   "creative-lab-figure",
   "existing-model-print-tools",
   "existing-model-multi-color",
+  "auto-split",
 ]);
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
@@ -68,6 +69,7 @@ Options:
   --workflow <name>                 standard-multiview or creative-lab-figure. Default: standard-multiview.
                                      existing-model-print-tools runs only Meshy print tooling against existing GLB/STL inputs.
                                      existing-model-multi-color converts one existing textured GLB to colored 3MFs.
+                                     auto-split cuts an eligible direct task into named, textured assembled parts.
   --existing-models <csv>            Existing local 3D models for existing-model-print-tools.
                                      Default: the three Experiment 009 Creative Lab raw GLBs.
   --existing-model-labels <csv>      Labels for existing models. Default: pass-1,pass-2,pass-3.
@@ -76,6 +78,12 @@ Options:
   --multi-color-provider <name>     Existing-model conversion provider: meshy (default) or hi3d.
   --min-region-faces <n>            Hi3D small adjacent region merge threshold. Default: 50.
   --resume-task-id <id>             Resume an existing Hi3D task in --run-folder-name without resubmitting.
+  --split-input-task-id <id>        Eligible succeeded Meshy direct model for --workflow auto-split.
+  --split-input-type <type>         image-to-3d or multi-image-to-3d (default).
+  --split-prompt <text>             Named structural cut. Default: the cape.
+  --split-connectors                Add cylinder connectors at the cut (default: none).
+                                     Keeps texture, assembled coordinates, and GLB/3MF/OBJ parts.
+                                     Repeat the exact run folder and inputs to resume without rebilling.
   --max-colors <n>                  Multi-color palette limit, 1-16. Default: 4 for Snapmaker U1.
   --printer-brand <name>            Multi-color 3MF slicer preset. Default: snapmaker.
   --model-url-source <value>         live-or-data-uri, live-url, or data-uri. Default: live-or-data-uri.
@@ -149,6 +157,7 @@ function parseArgs(argv) {
         "shortFolderName",
         "skipMultiview",
         "skipNormalization",
+        "splitConnectors",
       ].includes(key)
     ) {
       args[key] = true;
@@ -2380,6 +2389,79 @@ async function runExistingModelHi3dMultiColorWorkflow(args) {
   }
 }
 
+// Auto Split stays in the standard runner. Persist intent before POST and never
+// automatically retry an ambiguous submission: reconcile the provider list first.
+async function runAutoSplitWorkflow(apiKey, args) {
+  if (!apiKey) throw new Error("MESHY_API_KEY is required.");
+  const inputType = args.splitInputType ?? "multi-image-to-3d";
+  if (!["image-to-3d", "multi-image-to-3d"].includes(inputType)) throw new Error("Auto Split requires a direct generation task.");
+  if (!args.splitInputTaskId) throw new Error("--split-input-task-id is required.");
+  const prompt = args.splitPrompt ?? "the cape";
+  if (!prompt.trim() || prompt.length > 600) throw new Error("Split prompt must contain 1-600 characters.");
+  const slug = args.experimentSlug ?? "cape-auto-split";
+  const folder = args.runFolderName ?? `${slug}-${timestampForPath()}`;
+  if (!/^[a-z0-9][a-z0-9-]*$/i.test(slug) || folder !== path.basename(folder) || [".", ".."].includes(folder)) throw new Error("Invalid experiment folder.");
+  const outputRoot = resolveFromRoot(args.outputRoot, ".tmp/experiments/meshy/standard");
+  const runDir = path.join(outputRoot, folder);
+  const outputDir = path.join(runDir, "meshy", "split");
+  const summaryPath = path.join(runDir, "experiment.sanitized.json");
+  const request = {
+    input_task_id: args.splitInputTaskId,
+    mode: "by_parts", prompt, layout: "assembled", keep_texture: true,
+    target_formats: ["glb", "3mf", "obj"],
+    connectors: Boolean(args.splitConnectors),
+    ...(args.splitConnectors ? { connector_type: "cylinder", connector_size: 0.4, connector_height: 0.1 } : {}),
+  };
+  let summary;
+  try { summary = JSON.parse(await fs.readFile(summaryPath, "utf8")); }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+  if (summary && JSON.stringify(summary.request) !== JSON.stringify(request)) throw new Error("Existing split run has different inputs; refusing to overwrite.");
+  if (!summary) {
+    const source = await meshyJson(apiKey, `/${inputType}/${args.splitInputTaskId}`);
+    if (source.status !== "SUCCEEDED") throw new Error(`Source is ${source.status}; must be SUCCEEDED.`);
+    summary = {
+      created_at: new Date().toISOString(), experiment_runner: "standard-figurine-v1",
+      workflow: "auto-split", experiment_slug: slug, run_dir: runDir,
+      request, source: sanitizeModelTask(source), status: "ready", expected_credits: 10,
+      physical_print_validated: false, visual_quality_review: "owner_pending",
+    };
+    await fs.mkdir(outputDir, { recursive: true });
+    await writeExperimentSummary(outputRoot, runDir, summary);
+  }
+  if (summary.status === "completed") { console.log(`Already completed: ${runDir}`); return; }
+  if (!summary.task_id && summary.submission_attempted_at) throw new Error("Submission outcome uncertain. Reconcile /print/split task list; record the task_id before resuming. No automatic paid retry.");
+  if (!summary.task_id) {
+    summary.balance_before = await meshyJson(apiKey, "/balance");
+    summary.submission_attempted_at = new Date().toISOString();
+    summary.status = "submitting";
+    await writeJson(path.join(outputDir, "split-task.request.sanitized.json"), request);
+    await writeExperimentSummary(outputRoot, runDir, summary);
+    const created = await meshyJson(apiKey, "/print/split", { method: "POST", body: request });
+    if (!created.result) throw new Error("Split create returned no task id; reconcile before retrying.");
+    summary.task_id = created.result;
+    summary.status = "submitted";
+    await writeExperimentSummary(outputRoot, runDir, summary);
+  }
+  const sanitizeSplit = (task) => ({ ...sanitizeModelTask(task), part_count: task.part_count, prompt_ignored: task.prompt_ignored, face_count: task.face_count, vertex_count: task.vertex_count });
+  const task = await pollTask(apiKey, "/print/split", summary.task_id, outputDir, "split-task", sanitizeSplit, args);
+  summary.task = sanitizeSplit(task);
+  summary.consumed_credits = task.consumed_credits ?? null;
+  summary.balance_after = await meshyJson(apiKey, "/balance");
+  if (task.status !== "SUCCEEDED") {
+    summary.status = task.status.toLowerCase();
+    await writeExperimentSummary(outputRoot, runDir, summary);
+    throw new Error(`Auto Split ${task.status}; inspect task_error. No paid retry.`);
+  }
+  summary.downloaded_assets = await downloadModelTaskAssets(task, outputDir, { modelFilenameBase: "parts-assembled" });
+  await writeJson(path.join(outputDir, "split-task.final.sanitized.json"), { ...sanitizeSplit(task), downloaded_assets: summary.downloaded_assets });
+  const missing = ["glb", "3mf"].filter((format) => !summary.downloaded_assets.some((asset) => asset.format === format && !asset.error));
+  summary.status = missing.length ? "download_incomplete" : "completed";
+  summary.completed_at = new Date().toISOString();
+  await writeExperimentSummary(outputRoot, runDir, summary);
+  if (missing.length) throw new Error(`Split succeeded, but downloads missing: ${missing.join(", ")}. Resume this folder, do not resubmit.`);
+  console.log(`Auto Split done: ${runDir}; ${task.part_count ?? "unknown"} parts; ${summary.consumed_credits} credits; owner review pending.`);
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
@@ -2400,6 +2482,11 @@ async function main() {
     );
   }
   args.workflow = workflow;
+
+  if (workflow === "auto-split") {
+    await runAutoSplitWorkflow(process.env.MESHY_API_KEY, args);
+    return;
+  }
 
   if (workflow === "existing-model-multi-color") {
     await runExistingModelMultiColorWorkflow(process.env.MESHY_API_KEY, args);

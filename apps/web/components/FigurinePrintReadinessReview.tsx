@@ -8,10 +8,7 @@ import {
 import {
   AlertCircle,
   ArrowLeft,
-  CheckCircle2,
   FileCheck2,
-  Loader2,
-  Play,
   RefreshCw,
   TriangleAlert,
 } from "lucide-react";
@@ -22,6 +19,8 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { getDownloadURL, ref } from "firebase/storage";
 import { FigurineArtifactPreview } from "./PrintFilePreview";
+import { ManufacturingReleaseReview } from "./ManufacturingReleaseReview";
+import type { ManufacturingReview } from "@/lib/manufacturingReview";
 
 type FigurineAssembly = {
   status?: string;
@@ -84,6 +83,7 @@ type JobCost = {
 
 type JobDocument = {
   uid: string;
+  approvedImagePath?: string;
   productType?: string;
   selectedStyle?: string;
   figurinePreview?: {
@@ -108,22 +108,11 @@ type JobDocument = {
   jobCost?: JobCost | null;
 };
 
-type CallableJobRequest = {
-  jobId: string;
-};
-
-type CallableJobResult = {
-  jobId: string;
-  status: string;
-};
-
 type GetAdminJobPreviewResult = {
   jobId: string;
   job: JobDocument;
   assetUrls: Record<string, string>;
 };
-
-const CALLABLE_TIMEOUT_MS = 540_000;
 
 function labelize(value: string | undefined, fallback: string) {
   return value ? value.replaceAll("_", " ") : fallback;
@@ -206,9 +195,9 @@ export function FigurinePrintReadinessReview({
   const [jobLoading, setJobLoading] = useState(Boolean(firebaseClients));
   const [artifactUrls, setArtifactUrls] = useState<Record<string, string>>({});
   const [operatorAssetUrls, setOperatorAssetUrls] = useState<Record<string, string>>({});
-  const [busyAction, setBusyAction] = useState<"tooling" | null>(null);
-  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [manufacturing, setManufacturing] = useState<ManufacturingReview | null>(null);
+  const [refreshVersion, setRefreshVersion] = useState(0);
 
   const assembly = job?.figurineAssembly ?? null;
   const tooling = job?.figurinePrintTooling ?? null;
@@ -220,10 +209,7 @@ export function FigurinePrintReadinessReview({
   const namedBaseReady =
     job?.figurineNamedBase?.status === "generated" &&
     Boolean(job.figurineNamedBase.artifacts?.stl);
-  const canRunTooling =
-    assembly?.status === "assembled" &&
-    Boolean(assembly.artifacts?.assembledPreviewGlb) &&
-    busyAction === null;
+
 
   const repairedGlb = modelAsset(tooling?.repair, "glb");
   const remeshedGlb = modelAsset(tooling?.remesh, "glb");
@@ -273,13 +259,19 @@ export function FigurinePrintReadinessReview({
       GetAdminJobPreviewResult
     >(firebaseClients.functions, "getAdminJobPreview");
 
-    void callWithTransientRetry(() => getPreview({ jobId }))
-      .then((result) => {
+    const getManufacturing = httpsCallable<{ jobId: string }, ManufacturingReview>(firebaseClients.functions, "getManufacturingReview");
+    setManufacturing(null);
+    void Promise.all([
+      callWithTransientRetry(() => getPreview({ jobId })),
+      callWithTransientRetry(() => getManufacturing({ jobId })),
+    ])
+      .then(([result, manufacturingResult]) => {
         if (cancelled) {
           return;
         }
         setJob(result.data.job);
         setOperatorAssetUrls(result.data.assetUrls ?? {});
+        setManufacturing(manufacturingResult.data);
         setJobLoading(false);
       })
       .catch((previewError) => {
@@ -299,7 +291,19 @@ export function FigurinePrintReadinessReview({
     return () => {
       cancelled = true;
     };
-  }, [firebaseClients, jobId, operatorMode, user]);
+  }, [firebaseClients, jobId, operatorMode, user, refreshVersion]);
+
+  async function refreshOperatorState() {
+    if (!firebaseClients || !operatorMode) return;
+    // Clear gates while renewing state so an unsuccessful refresh fails closed.
+    setManufacturing(null);
+    const getPreview = httpsCallable<{ jobId: string }, GetAdminJobPreviewResult>(firebaseClients.functions, "getAdminJobPreview");
+    const getManufacturing = httpsCallable<{ jobId: string }, ManufacturingReview>(firebaseClients.functions, "getManufacturingReview");
+    const [preview, current] = await Promise.all([getPreview({ jobId }), getManufacturing({ jobId })]);
+    setJob(preview.data.job);
+    setOperatorAssetUrls(preview.data.assetUrls ?? {});
+    setManufacturing(current.data);
+  }
 
   useEffect(() => {
     if (!firebaseClients || !user || operatorMode) {
@@ -365,40 +369,6 @@ export function FigurinePrintReadinessReview({
     };
   }, [artifactPaths, firebaseClients, operatorAssetUrls, operatorMode]);
 
-  async function callJobFunction(
-    name: "runFigurinePrintTooling",
-    action: "tooling",
-  ) {
-    if (!firebaseClients) {
-      setError("Firebase Functions are not configured yet.");
-      return;
-    }
-
-    setBusyAction(action);
-    setNotice("");
-    setError("");
-
-    try {
-      const callable = httpsCallable<CallableJobRequest, CallableJobResult>(
-        firebaseClients.functions,
-        name,
-        { timeout: CALLABLE_TIMEOUT_MS },
-      );
-      const result = await callWithTransientRetry(() => callable({ jobId }));
-      setNotice(
-        result.data.status === "completed"
-          ? "Print tooling completed. Review the provider outputs before changing checkout eligibility."
-          : "Print-readiness action completed.",
-      );
-    } catch (callError) {
-      setError(
-        callableErrorMessage(callError, "Print-readiness action failed."),
-      );
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
   return (
     <section className="panel min-w-0 rounded-lg p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -416,22 +386,9 @@ export function FigurinePrintReadinessReview({
           <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
             Review assembled body/base artifacts and provider print-tooling output.
           </p>
+          {operatorMode ? <button type="button" className="secondary-button mt-3" disabled={jobLoading} onClick={() => setRefreshVersion((version) => version + 1)}>Refresh review</button> : null}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            className="primary-button"
-            disabled={!canRunTooling}
-            onClick={() => callJobFunction("runFigurinePrintTooling", "tooling")}
-            type="button"
-          >
-            {busyAction === "tooling" ? (
-              <Loader2 className="animate-spin" size={18} aria-hidden="true" />
-            ) : (
-              <Play size={18} aria-hidden="true" />
-            )}
-            Run print tooling
-          </button>
-        </div>
+
       </div>
 
       {!firebaseClients ? (
@@ -441,19 +398,15 @@ export function FigurinePrintReadinessReview({
         </p>
       ) : null}
 
-      {notice ? (
-        <p className="mt-5 flex items-start gap-2 rounded-lg border border-[var(--teal)]/30 bg-[var(--teal)]/10 px-3 py-2 text-sm font-semibold text-[var(--teal)]">
-          <CheckCircle2 className="mt-0.5 shrink-0" size={16} aria-hidden="true" />
-          {notice}
-        </p>
-      ) : null}
-
       {error ? (
         <p className="mt-5 flex items-start gap-2 rounded-lg border border-[var(--coral)]/30 bg-[var(--coral)]/10 px-3 py-2 text-sm font-semibold text-[var(--coral)]">
           <AlertCircle className="mt-0.5 shrink-0" size={16} aria-hidden="true" />
           {error}
         </p>
       ) : null}
+
+      {operatorMode && firebaseClients && manufacturing ? <ManufacturingReleaseReview jobId={jobId} clients={firebaseClients} review={manufacturing} conceptUrl={job?.approvedImagePath ? operatorAssetUrls[job.approvedImagePath] : undefined} refresh={refreshOperatorState} /> : null}
+      <p className="mt-6 text-sm text-[var(--muted)]">The legacy review files below are studio originals, not released supplier files. Use the manufacturing review above for supplier approval and package release.</p>
 
       <div className="mt-6 grid gap-4 rounded-lg border border-black/10 bg-black/[0.025] p-4 text-sm sm:grid-cols-5">
         <div>

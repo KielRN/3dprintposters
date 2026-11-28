@@ -56,6 +56,47 @@ def _load_mesh(path: Path):
     raise ValueError(f"No mesh geometry found in {path.name}.")
 
 
+def _load_body_parts(path: Path):
+    """Bake every scene instance transform without merging away its materials/UVs."""
+    import trimesh
+
+    scene = trimesh.load(path, force="scene", process=False)
+    parts = [part for part in scene.dump() if isinstance(part, trimesh.Trimesh) and len(part.faces)]
+    if not parts:
+        raise ValueError("Body GLB has no mesh geometry.")
+    if any(not np.isfinite(part.vertices).all() for part in parts):
+        raise ValueError("Body GLB has non-finite geometry.")
+    return parts
+
+
+def _supplier_delivery(path: Path) -> dict:
+    """Measure the actual exported meter-based GLB, including node transforms."""
+    import trimesh
+
+    scene = trimesh.load(path, force="scene", process=False)
+    body_parts = []
+    all_parts = []
+    for node in scene.graph.nodes_geometry:
+        transform, geometry_name = scene.graph[node]
+        part = scene.geometry[geometry_name].copy()
+        part.apply_transform(transform)
+        part.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+        part.apply_scale(1000.0)
+        all_parts.append(part)
+        if geometry_name.startswith("supplier_body_"):
+            body_parts.append(part)
+    if not body_parts:
+        raise ValueError("Supplier GLB has lost its body geometry identity.")
+    body = trimesh.util.concatenate(body_parts)
+    whole = trimesh.util.concatenate(all_parts)
+    return {
+        "units": "mm",
+        "sha256": _sha256(path.read_bytes()),
+        "dimensionsMm": _vector3(whole.extents),
+        "bodyHeightMm": float(body.extents[2]),
+    }
+
+
 def _load_base_manifest(base_id: str) -> dict:
     assets_root = Path(__file__).resolve().parents[1] / "assets" / "figurine-bases"
     manifest_path = assets_root / base_id / "base.manifest.json"
@@ -195,9 +236,17 @@ def assemble_figurine_package(
         source_glb_path.write_bytes(source_glb_bytes)
         named_base_path.write_bytes(named_base_bytes)
 
-        body_raw = _load_mesh(source_glb_path)
+        body_parts = _load_body_parts(source_glb_path)
+        body_raw = trimesh.util.concatenate(body_parts)
         named_base = _load_mesh(named_base_path)
         body, detected_up_axis = _body_to_z_up(body_raw)
+        axis_rotation = {
+            "x": trimesh.transformations.rotation_matrix(-np.pi / 2, [0, 1, 0]),
+            "y": trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]),
+            "z": np.eye(4),
+        }[detected_up_axis]
+        for part in body_parts:
+            part.apply_transform(axis_rotation)
 
         body_height_before_scale = float(body.extents[2])
         if body_height_before_scale <= 0:
@@ -205,6 +254,8 @@ def assemble_figurine_package(
 
         scale_factor = request.target_body_height_mm / body_height_before_scale
         body.apply_scale(scale_factor)
+        for part in body_parts:
+            part.apply_scale(scale_factor)
 
         body_bounds = body.bounds
         body_center_xy = np.array(
@@ -219,13 +270,14 @@ def assemble_figurine_package(
         clearance_gap_mm = _body_base_clearance_gap_mm(manifest)
         placement_contact = _placement_contact_z(body)
         target_contact_z = top_z + clearance_gap_mm
-        body.apply_translation(
-            [
+        translation = [
                 float(target_center_xy[0] - body_center_xy[0]),
                 float(target_center_xy[1] - body_center_xy[1]),
                 float(target_contact_z - placement_contact["contactZMm"]),
             ]
-        )
+        body.apply_translation(translation)
+        for part in body_parts:
+            part.apply_translation(translation)
 
         assembled = trimesh.util.concatenate([named_base, body])
         out_dir = tmp_dir / "out"
@@ -234,17 +286,38 @@ def assemble_figurine_package(
             "assembledPreviewGlb": "assembled-preview.glb",
             "assembledStl": "assembled.stl",
             "assembled3mf": "assembled.3mf",
+            "supplierGlb": "supplier.glb",
             "sourcePreviewGlb": "sources/source-creative-lab.glb",
             "sourceNamedBaseStl": "sources/source-named-base.stl",
         }
         (out_dir / "sources").mkdir()
-        assembled.export(out_dir / artifact_files["assembledPreviewGlb"])
+        review_scene = trimesh.Scene()
+        supplier_scene = trimesh.Scene()
+        review_scene.add_geometry(named_base.copy(), geom_name="named_base")
+        supplier_base = named_base.copy()
+        supplier_base.apply_scale(0.001)
+        supplier_base.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))
+        supplier_scene.add_geometry(supplier_base, geom_name="supplier_base")
+        for index, part in enumerate(body_parts):
+            review_scene.add_geometry(part, geom_name=f"body_{index}")
+            supplier_part = part.copy()
+            supplier_part.apply_translation([0, 0, -clearance_gap_mm])
+            supplier_part.apply_scale(0.001)
+            supplier_part.apply_transform(trimesh.transformations.rotation_matrix(-np.pi / 2, [1, 0, 0]))
+            supplier_scene.add_geometry(supplier_part, geom_name=f"supplier_body_{index}")
+        review_scene.export(out_dir / artifact_files["assembledPreviewGlb"])
+        supplier_path = out_dir / artifact_files["supplierGlb"]
+        supplier_scene.export(supplier_path)
+        delivery = _supplier_delivery(supplier_path)
+        if abs(delivery["bodyHeightMm"] - request.target_body_height_mm) > 0.01:
+            raise ValueError("Exported supplier body height does not match the requested height.")
         assembled.export(out_dir / artifact_files["assembledStl"])
         assembled.export(out_dir / artifact_files["assembled3mf"])
         (out_dir / artifact_files["sourcePreviewGlb"]).write_bytes(source_glb_bytes)
         (out_dir / artifact_files["sourceNamedBaseStl"]).write_bytes(named_base_bytes)
 
         metrics = {
+            "supplierDelivery": delivery,
             "targetBodyHeightMm": float(request.target_body_height_mm),
             "bodyHeightBeforeScaleMm": body_height_before_scale,
             "scaleFactor": float(scale_factor),
@@ -306,6 +379,7 @@ def assemble_figurine_package(
             "warnings": warnings,
             "artifacts": artifact_files,
             "checksums": checksums,
+            "supplierCoordinateSystem": "meter_y_up",
         }
         metadata_path = out_dir / "metadata.json"
         metadata_path.write_text(
@@ -315,6 +389,7 @@ def assemble_figurine_package(
 
         content_types = {
             "assembled-preview.glb": "model/gltf-binary",
+            "supplier.glb": "model/gltf-binary",
             "assembled.stl": "model/stl",
             "assembled.3mf": "model/3mf",
             "metadata.json": "application/json",
@@ -332,6 +407,8 @@ def assemble_figurine_package(
                     "application/octet-stream",
                 ),
             )
+            if key == "supplierGlb" and _sha256(storage.read_bytes(target)) != checksums[key]:
+                raise ValueError("Stored supplier GLB checksum verification failed.")
             artifact_paths[key] = target
 
     return {

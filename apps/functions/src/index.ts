@@ -54,7 +54,11 @@ export {
   syncCustomerContact,
 } from "./ghlSyncFunctions.js";
 import { ghlContactLinkForUid } from "./ghlSyncFunctions.js";
-import { runMeshyFigurinePrintTooling } from "./meshyPrintTooling.js";
+import { activeFiles, checkProductionRelease, ensureManufacturingReview, manufacturingReviewList } from "./figurineSupplier.js";
+import { currentBodyInput, deliverySchema } from "./figurineRelease.js";
+import { recordManufacturingArtifacts } from "./manufacturingArtifacts.js";
+export { reviewManufacturingFile, releaseFigurinePackage, downloadFigurinePackage, readFigurinePackage,
+  runFigurineColorPrint, replaceManufacturingFile } from "./figurineSupplier.js";
 import {
   customerJobDeletionBlock,
   isCustomerDeletedJob,
@@ -2249,10 +2253,6 @@ const generateFigurineAssemblySchema = z.object({
   jobId: jobIdSchema,
 });
 
-const runFigurinePrintToolingSchema = z.object({
-  jobId: jobIdSchema,
-});
-
 const figurineAssemblyResponseSchema = z.object({
   job_id: z.string().min(1),
   status: z.string().min(1),
@@ -2785,7 +2785,7 @@ export const getAdminJobPreview = onCall(
     secrets: [appStorageBucket],
   },
   async (request) => {
-    requireAdminSupport(request);
+    requireOperator(request);
     const parsed = getAdminJobPreviewSchema.safeParse(request.data);
     if (!parsed.success) {
       throw new HttpsError("invalid-argument", "jobId is required.");
@@ -2811,6 +2811,14 @@ export const getAdminJobPreview = onCall(
     };
   },
 );
+
+export const getManufacturingReview = onCall({secrets:[appStorageBucket]}, async request => {
+  requireOperator(request);
+  const parsed = operatorJobIdSchema.safeParse(request.data);
+  if (!parsed.success) throw new HttpsError("invalid-argument", "jobId is required.");
+  await ensureManufacturingReview(parsed.data.jobId);
+  return manufacturingReviewList(parsed.data.jobId, paths => operatorAssetUrls({bucketName:resolveRequiredEnv("APP_STORAGE_BUCKET"),storagePaths:paths}));
+});
 
 export const addAdminSupportNote = onCall(
   async (request) => {
@@ -3105,8 +3113,10 @@ function firebaseDownloadUrl(input: {
   storagePath: string;
   token: string;
 }): string {
+  const emulator = process.env.FUNCTIONS_EMULATOR === "true" ? process.env.STORAGE_EMULATOR_HOST : null;
+  const origin = emulator ? (emulator.startsWith("http") ? emulator : `http://${emulator}`) : "https://firebasestorage.googleapis.com";
   return (
-    `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(input.bucketName)}` +
+    `${origin}/v0/b/${encodeURIComponent(input.bucketName)}` +
     `/o/${encodeURIComponent(input.storagePath)}?alt=media&token=${encodeURIComponent(input.token)}`
   );
 }
@@ -3125,6 +3135,8 @@ async function operatorAssetUrls(input: {
 }): Promise<Record<string, string>> {
   const entries = await Promise.all(
     input.storagePaths.map(async (storagePath) => {
+      // Supplier downloads must use live revision checks, never durable tokens.
+      if (storagePath.startsWith("supplier-packages/")) return null;
       const file = getStorage().bucket(input.bucketName).file(storagePath);
       try {
         const [metadata] = await file.getMetadata();
@@ -3189,14 +3201,6 @@ function collectStoragePaths(value: unknown): string[] {
   return [];
 }
 
-function resolveMeshyApiKeyForPrintTooling(): string {
-  const value = meshyApiKey.value()?.trim();
-  if (!value) {
-    throw new Error("MESHY_API_KEY is required for figurine print tooling.");
-  }
-  return value;
-}
-
 async function generateFigurineAssemblyForJob(input: {
   jobRef: DocumentReference;
   jobId: string;
@@ -3216,7 +3220,9 @@ async function generateFigurineAssemblyForJob(input: {
         artifacts?: Record<string, unknown>;
       }
     | undefined;
-  const sourcePreviewGlb = figurinePreview?.previewGlb;
+  const reviewed = currentBodyInput(input.jobData, await activeFiles(input.jobRef));
+  if (!reviewed) throw new HttpsError("failed-precondition", "Approve the current body and review its returned files before assembly.");
+  const sourcePreviewGlb = reviewed.body.storagePath;
   const namedBaseStl = namedBase?.artifacts?.stl;
   const baseId = baseConfig?.baseId ?? "figurine-square-v1";
 
@@ -3259,6 +3265,7 @@ async function generateFigurineAssemblyForJob(input: {
         assemblyId,
         sourcePreviewGlb,
         namedBaseRevision,
+        sourceRevision: reviewed.revision,
         startedAt: FieldValue.serverTimestamp(),
       },
       updatedAt: FieldValue.serverTimestamp(),
@@ -3280,7 +3287,7 @@ async function generateFigurineAssemblyForJob(input: {
       base_id: baseId,
       named_base_revision: namedBaseRevision,
       output_prefix: storagePathToGcsUri(bucketName, outputPrefix),
-      target_body_height_mm: 150.0,
+      target_body_height_mm: 152.0,
     }),
   });
 
@@ -3308,6 +3315,7 @@ async function generateFigurineAssemblyForJob(input: {
       parsed.data.source_preview_glb,
     ),
     namedBaseRevision: parsed.data.named_base_revision,
+    sourceRevision: reviewed.revision,
     outputPrefix,
     artifacts,
     metrics: parsed.data.metrics,
@@ -3315,9 +3323,27 @@ async function generateFigurineAssemblyForJob(input: {
     completedAt: FieldValue.serverTimestamp(),
   };
 
+  const measured = deliverySchema.safeParse(parsed.data.metrics.supplierDelivery);
+  if (!measured.success || !artifacts.supplierGlb) throw new Error("The assembly is missing verified supplier dimensions.");
+  // Avoid admitting an assembly made from a review that changed in flight.
+  await db.runTransaction(async tx => {
+    const current = (await tx.get(input.jobRef)).data();
+    const files = await activeFiles(input.jobRef, tx);
+    if (!current || currentBodyInput(current, files)?.revision !== reviewed.revision ||
+        current.figurineAssembly?.assemblyId !== assemblyId) throw new HttpsError("failed-precondition", "Body, base or review changed during assembly. Rebuild the current revision.");
+    tx.update(input.jobRef, { figurineAssembly: firestoreSafeValue(assembly),
+      figurineColorPrint: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
+  });
+  await recordManufacturingArtifacts({jobRef:input.jobRef,uid:input.uid,group:"assembly",taskId:assembly.assemblyId,
+    parentRevision:reviewed.revision,files:[{role:"supplier-glb",sourcePath:artifacts.supplierGlb}]});
+  // Prior color and tooling outputs are retained as history, but cease to be
+  // current files when the source assembly is replaced.
+  await db.runTransaction(async tx => {
+    const files = await tx.get(input.jobRef.collection("manufacturingArtifacts").where("active", "==", true));
+    for (const f of files.docs) if (["color","tooling"].includes(f.get("group"))) tx.update(f.ref,{active:false});
+  });
   await input.jobRef.set(
     {
-      figurineAssembly: firestoreSafeValue(assembly),
       figurineReview: {
         status: "needs_review",
         decision: null,
@@ -3326,11 +3352,6 @@ async function generateFigurineAssemblyForJob(input: {
       },
       figurinePreview: {
         printReadiness: "needs_review",
-      },
-      checkoutEligibility: {
-        eligible: false,
-        reason:
-          "Figurine checkout is locked until printability and slicer review are complete.",
       },
       updatedAt: FieldValue.serverTimestamp(),
     },
@@ -3366,65 +3387,6 @@ async function generateFigurineAssemblyForJob(input: {
   return assembly;
 }
 
-type ModelUrlSource = "signed_storage_url" | "data_uri";
-
-function isFunctionsEmulator(): boolean {
-  return process.env.FUNCTIONS_EMULATOR === "true";
-}
-
-function isMissingClientEmailSigningError(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    error.message.includes("Cannot sign data without `client_email`")
-  );
-}
-
-async function storageModelDataUri(input: {
-  bucketName: string;
-  storagePath: string;
-}): Promise<{ source: ModelUrlSource; url: string }> {
-  const file = getStorage().bucket(input.bucketName).file(input.storagePath);
-  const [buffer] = await file.download();
-
-  if (buffer.byteLength > meshyModelDataUriByteLimit) {
-    throw new Error(
-      `Assembled model is ${buffer.byteLength} bytes, which exceeds Meshy's ${meshyModelDataUriByteLimit} byte data URL limit for local print tooling.`,
-    );
-  }
-
-  return {
-    source: "data_uri",
-    url: `data:model/gltf-binary;base64,${buffer.toString("base64")}`,
-  };
-}
-
-async function signedModelUrl(input: {
-  bucketName: string;
-  storagePath: string;
-}): Promise<{ source: ModelUrlSource; url: string }> {
-  const file = getStorage().bucket(input.bucketName).file(input.storagePath);
-
-  try {
-    const [url] = await file.getSignedUrl({
-      action: "read",
-      expires: Date.now() + 60 * 60 * 1000,
-    });
-    return { source: "signed_storage_url", url };
-  } catch (error) {
-    if (!isFunctionsEmulator() || !isMissingClientEmailSigningError(error)) {
-      throw error;
-    }
-
-    console.warn(
-      "falling back to data URL model input for local print tooling",
-      {
-        storagePath: input.storagePath,
-      },
-    );
-    return storageModelDataUri(input);
-  }
-}
-
 async function loadOperatorJobDocs(jobId: string) {
   const jobRef = db.collection("jobs").doc(jobId);
   const orderRef = db.collection("orders").doc(jobId);
@@ -3452,8 +3414,10 @@ async function operatorJobDetailPayload(jobId: string) {
     (typeof jobData.approvedImagePath === "string"
       ? jobData.approvedImagePath
       : null);
+  const isFigurine = jobDataIsFigurine(jobData);
+  const manufacturing = isFigurine ? await manufacturingReviewList(jobId, async () => ({})) : null;
   const bundlePath =
-    detail.bundle.status === "ready" ? detail.bundle.storagePath : null;
+    !isFigurine && detail.bundle.status === "ready" ? detail.bundle.storagePath : null;
   const bundleFiles = selectBundleFiles({ jobId, jobData });
   const assetUrls = await operatorAssetUrls({
     bucketName,
@@ -3475,7 +3439,8 @@ async function operatorJobDetailPayload(jobId: string) {
     url: assetUrls[file.storagePath] ?? null,
   }));
 
-  return { job: { ...detail, previewUrl, bundleUrl, files: extraFiles } };
+  return { job: { ...detail, ...(isFigurine && !manufacturing?.releaseReady ? {bundle:{...detail.bundle,status:"needs_review"}} : {}),
+    previewUrl, bundleUrl, files: extraFiles, manufacturing } };
 }
 
 export const getOperatorJob = onCall(
@@ -3504,6 +3469,7 @@ async function applyFulfillmentTransition(input: {
 
   await db.runTransaction(async (tx) => {
     const orderSnap = await tx.get(orderRef);
+    const jobSnap = await tx.get(jobRef);
     const orderData = orderSnap.data();
     if (!orderSnap.exists || !orderData) {
       throw new HttpsError("failed-precondition", "This job has no paid order.");
@@ -3515,6 +3481,9 @@ async function applyFulfillmentTransition(input: {
         "failed-precondition",
         `Cannot move this job from "${String(currentStage)}" to "${input.toStage}".`,
       );
+    }
+    if (input.toStage === "in_production" && jobDataIsFigurine(jobSnap.data())) {
+      await checkProductionRelease(tx, input.jobId);
     }
     const now = FieldValue.serverTimestamp();
     const extra = (input.extraOrderFields ?? {}) as Record<string, unknown>;
@@ -3622,6 +3591,8 @@ export const operatorAcceptJob = onCall(
       throw new HttpsError("invalid-argument", "jobId is required.");
     }
 
+    const {jobData: acceptanceJob} = await loadOperatorJobDocs(parsed.data.jobId);
+    const figurine = jobDataIsFigurine(acceptanceJob);
     await applyFulfillmentTransition({
       jobId: parsed.data.jobId,
       toStage: "accepted",
@@ -3632,11 +3603,11 @@ export const operatorAcceptJob = onCall(
           acceptedAt: FieldValue.serverTimestamp(),
           acceptedBy: { uid: operator.uid, email: operator.email },
         },
-        printBundle: { status: "building", error: null },
+        ...(figurine ? {} : {printBundle: { status: "building", error: null }}),
       },
     });
 
-    await buildPrintBundle({ jobId: parsed.data.jobId });
+    if (!figurine) await buildPrintBundle({ jobId: parsed.data.jobId });
     return operatorJobDetailPayload(parsed.data.jobId);
   },
 );
@@ -3984,130 +3955,6 @@ export const adminSetFulfillment = onCall(
   },
 );
 
-async function runFigurinePrintToolingForJob(input: {
-  jobRef: DocumentReference;
-  jobId: string;
-  uid: string;
-  jobData: Record<string, unknown>;
-}): Promise<Record<string, unknown>> {
-  const assembly = input.jobData.figurineAssembly as
-    | {
-        status?: unknown;
-        assemblyId?: unknown;
-        artifacts?: Record<string, unknown>;
-      }
-    | undefined;
-  const assemblyId = assembly?.assemblyId;
-  const assembledPreviewGlb = assembly?.artifacts?.assembledPreviewGlb;
-
-  if (assembly?.status !== "assembled" || typeof assemblyId !== "string") {
-    throw new HttpsError(
-      "failed-precondition",
-      "Assemble the figurine package before running print tooling.",
-    );
-  }
-  if (typeof assembledPreviewGlb !== "string") {
-    throw new HttpsError(
-      "failed-precondition",
-      "The assembled GLB artifact is missing.",
-    );
-  }
-
-  const bucketName = resolveRequiredEnv("APP_STORAGE_BUCKET");
-  const toolingId = `${Date.now()}-${randomUUID().slice(0, 8)}`;
-  const outputPrefix =
-    `print-files/${input.uid}/${input.jobId}/figurine/print-tooling/` +
-    `${assemblyId}/${toolingId}`;
-
-  await input.jobRef.set(
-    {
-      figurinePrintTooling: {
-        status: "running",
-        toolingId,
-        inputAssemblyId: assemblyId,
-        inputArtifact: assembledPreviewGlb,
-        startedAt: FieldValue.serverTimestamp(),
-      },
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true },
-  );
-
-  const inputModelUrl = await signedModelUrl({
-    bucketName,
-    storagePath: assembledPreviewGlb,
-  });
-  const result = await runMeshyFigurinePrintTooling({
-    apiKey: resolveMeshyApiKeyForPrintTooling(),
-    modelUrl: inputModelUrl.url,
-    modelUrlSource: inputModelUrl.source,
-    outputPrefix,
-    jobId: input.jobId,
-    uid: input.uid,
-    remeshTopology: "quad",
-    remeshTargetPolycount: 100_000,
-    remeshTargetFormats: ["glb", "stl", "3mf"],
-  });
-  const tooling = firestoreSafeValue({
-    ...result,
-    toolingId,
-    inputAssemblyId: assemblyId,
-    inputArtifact: assembledPreviewGlb,
-    outputPrefix,
-    completedAt: FieldValue.serverTimestamp(),
-  }) as Record<string, unknown>;
-
-  await input.jobRef.set(
-    {
-      figurinePrintTooling: tooling,
-      figurineReview: {
-        status: "needs_review",
-        decision: null,
-        notes: null,
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      figurinePreview: {
-        printReadiness: "needs_review",
-      },
-      checkoutEligibility: {
-        eligible: false,
-        reason:
-          "Figurine checkout is locked until printability and slicer review are complete.",
-      },
-      updatedAt: FieldValue.serverTimestamp(),
-    },
-    { merge: true },
-  );
-  await refreshJobCostFromFirestore(
-    input.jobRef,
-    "figurine_print_tooling_completed",
-  );
-
-  try {
-    const localMirror = await mirrorStoragePathsToLocalTmp({
-      bucketName,
-      storagePaths: Array.from(new Set(collectStoragePaths(tooling))),
-    });
-    await input.jobRef.set(
-      {
-        figurinePrintTooling: { localMirror },
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    );
-  } catch (error) {
-    await input.jobRef.set(
-      {
-        figurinePrintTooling: { localMirror: buildLocalMirrorError(error) },
-        updatedAt: FieldValue.serverTimestamp(),
-      },
-      { merge: true },
-    );
-  }
-
-  return tooling;
-}
-
 export const updateFigurineBaseConfig = onCall(
   {
     secrets: printFileRuntimeSecrets,
@@ -4215,7 +4062,8 @@ export const updateFigurineBaseConfig = onCall(
     // Funded flow: pre-payment jobs have no built figurine body yet, so base
     // naming records the sign + named base and leaves body/base assembly to
     // the post-payment operator tooling.
-    if (!figurinePreviewReadyForAssembly(jobData)) {
+    if (!figurinePreviewReadyForAssembly(jobData) || !currentBodyInput({ ...jobData,
+        figurineNamedBase:{status:"generated",outputPrefix:namedBase.outputPrefix,artifacts:namedBase.artifacts}}, await activeFiles(jobRef))) {
       return {
         jobId: parsed.data.jobId,
         status: "saved",
@@ -4368,74 +4216,9 @@ export const generateFigurineAssembly = onCall(
   },
 );
 
-export const runFigurinePrintTooling = onCall(
-  {
-    secrets: [appStorageBucket, meshyApiKey],
-    timeoutSeconds: 540,
-  },
-  async (request) => {
-    const operator = requireOperator(request);
-
-    const parsed = runFigurinePrintToolingSchema.safeParse(request.data);
-    if (!parsed.success) {
-      throw new HttpsError("invalid-argument", "jobId is required.");
-    }
-
-    const jobRef = db.collection("jobs").doc(parsed.data.jobId);
-    const jobSnap = await jobRef.get();
-    const jobData = jobSnap.data() as Record<string, unknown> | undefined;
-    if (!jobSnap.exists || !jobData) {
-      throw new HttpsError("not-found", "Job not found.");
-    }
-    const jobUid = typeof jobData.uid === "string" ? jobData.uid : null;
-    if (!jobDataIsFigurine(jobData)) {
-      throw new HttpsError(
-        "failed-precondition",
-        "Print tooling is only available for figurine jobs.",
-      );
-    }
-
-    try {
-      const tooling = await runFigurinePrintToolingForJob({
-        jobRef,
-        jobId: parsed.data.jobId,
-        uid: jobUid ?? operator.uid,
-        jobData,
-      });
-      return {
-        jobId: parsed.data.jobId,
-        status: "completed",
-        tooling,
-      };
-    } catch (error) {
-      if (error instanceof HttpsError) {
-        throw error;
-      }
-      const message = error instanceof Error ? error.message : String(error);
-      console.error("figurine print tooling failed", {
-        jobId: parsed.data.jobId,
-        error: message,
-        stack: error instanceof Error ? error.stack : undefined,
-      });
-      await jobRef.set(
-        {
-          figurinePrintTooling: {
-            status: "failed",
-            error: { message: message.slice(0, 500) },
-            failedAt: FieldValue.serverTimestamp(),
-          },
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        { merge: true },
-      );
-      await refreshJobCostFromFirestore(
-        jobRef,
-        "figurine_print_tooling_failed",
-      );
-      throw new HttpsError(
-        "internal",
-        `Figurine print tooling failed: ${message.slice(0, 200)}`,
-      );
-    }
-  },
-);
+// Keep the old callable as an explicit failure for stale clients. The production
+// route uses reviewed body corrections and the idempotent cartoon conversion.
+export const runFigurinePrintTooling = onCall({}, async request => {
+  requireOperator(request);
+  throw new HttpsError("failed-precondition", "Legacy repair/remesh tooling is retired. Review or upload a corrected body, then build the current 152 mm supplier assembly.");
+});

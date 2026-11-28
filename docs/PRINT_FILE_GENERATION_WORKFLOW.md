@@ -41,18 +41,23 @@ Current raw-size measurements:
 
 Target print size:
 
-- Figurine target height: `150mm` (about 6 inches).
-- Scale factor from raw Meshy GLB: `150 / 1.899262249 = 78.978034802`.
-- Expected scaled figurine body envelope: about `62.14mm x 54.42mm x 150.00mm`.
+- Figurine target upright body height: `152mm` (about 6 inches); the base adds height.
+- Compute the uniform scale from the transformed source's upright bounds, then verify the exported body by reopening the delivery file.
 - Expected scaled square base: about `105.24mm x 105.24mm x 24.00mm`.
 
 Implementation rule:
 
 1. Load the raw Meshy Creative Lab `model.glb`; do not overwrite or resize the provider source file.
 2. Load the generated named-base STL from the deterministic base service.
-3. Align the figurine feet/contact area over the base and float the body's support plane a `10mm` clearance gap above the base top plane (`placementZones.bodyBaseClearanceGapMm` in the base manifest, default `10.0`). Meshy/Hi3D sometimes bake their own plinth under the body; the gap leaves the 3D print service room to edit the provider plinth away before joining the body to the deterministic base.
-4. Scale the body to `150mm` figurine height while keeping the named base in millimeter product units.
-5. Export print-review artifacts, separating inherited Meshy body defects from deterministic base/name/assembly defects.
+3. Keep the editable review export's configured `10mm` clearance for studio editing. The separate supplier export seats the support contact plane directly on the base; any provider plinth or isolated lower geometry still needs operator review.
+4. Scale the body to `152mm` upright height while keeping the named base in millimeter product units. Preserve source scene transforms, textures and per-part materials.
+5. Export review artifacts plus `supplierGlb`. The supplier GLB uses meters/Y-up; reopened measurements are reported as mm/Z-up in `metrics.supplierDelivery` (`bodyHeightMm`, overall `dimensionsMm`, `units`, `sha256`).
+
+`POST /v1/figurine/normalize-color-print` accepts job-scoped `source_3mf_path`, `reference_glb_path`, `output_prefix`, `reference_dimensions_mm`, and `body_height_mm: 152`. It preserves paint/resources, normalizes units and scene transforms with one uniform scale, and proves geometry correspondence to the approved supplier GLB using a triangle bijection or a full symmetric adaptive surface bound (0.25 mm). It reopens the output to measure matched/classified body faces (152 mm ±0.05 mm). Changed proportions, unprovable geometry, exhausted verification budget or a reference from another job are rejected. The response provides `artifact_path` and checksum/dimension/geometry evidence in `delivery`. Supplier release remains a Firebase Functions decision using the operator's review of these exact bytes.
+
+Offline verification of the historical 809,424-face Meshy body-only conversion passed the full surface proof at a measured 152.0 mm in 155 seconds locally. This is evidence for the real conversion technique; a new live conversion of the body-plus-base assembly still needs supplier/slicer validation. High-poly proof used approximately 1.6 GB locally; provision and benchmark the Python service accordingly before launch. The callable allows 540 seconds and its geometry-service request allows 480 seconds.
+
+Verification commands: `npm --workspace apps/functions test`, `npm run test:manufacturing:emulators`, `npm --workspace apps/web run typecheck`, `npm --workspace apps/web test`, and `python -m pytest tests` from `services/print-file-generator`. The emulator command uses the isolated `demo-manufacturing-release` project and does not generate paid assets.
 
 Current assembled-package endpoint:
 

@@ -4,6 +4,9 @@
   "private": true,
   "main": "lib/index.js",
   "scripts": {
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:manufacturing": "npm run build && node --test test/figurineRelease.test.mjs test/manufacturingArtifacts.test.mjs test/colorPrint.test.mjs",
+    "test:manufacturing:integration": "npm run build && node --test test/manufacturingFlow.integration.test.mjs",
     "build": "tsc",
     "serve": "npm run build && node ../../scripts/firebase/check-emulator-java.mjs && firebase emulators:start --only auth,functions,firestore,storage --project dev",
     "serve:functions": "npm run build && firebase emulators:start --only functions --project dev",

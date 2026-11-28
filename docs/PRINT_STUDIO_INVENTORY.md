@@ -51,7 +51,7 @@ First four-color print (75 mm Chibi, 2026-11-25): the owner likes the multicolor
 The blue cape did not show and the cause is open. Details are in
 [U1 operations](SNAPMAKER_U1_OPERATIONS.md#outcome). Still unvalidated: Matte
 Skin's printed shade and sheen next to standard PLA (not yet reported), the
-palette at 100 mm, and whether some designs need a fifth tone (brown or gold).
+need for a fifth tone (brown or gold) on other designs. On Nov 26 the owner accepted the 100 mm male Chibi print and its supports.
 Recording this palette does not change what is currently loaded.
 
 ### Historical checkpoint - 2026-10-28

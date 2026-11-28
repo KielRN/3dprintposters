@@ -8,6 +8,7 @@
     "apps/functions"
   ],
   "scripts": {
+    "test:manufacturing:emulators": "firebase emulators:exec --only firestore,storage --project demo-manufacturing-release \"npm --workspace apps/functions run test:manufacturing:integration\"",
     "dev": "npm --workspace apps/web run dev",
     "build": "npm --workspace apps/web run build",
     "start": "node apps/web/.next/standalone/apps/web/server.js",

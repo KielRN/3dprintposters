@@ -3,7 +3,7 @@
 // moment (render -> name -> button). Kept here for later reuse - e.g. a product
 // details / FAQ section, or lower on the claim page below the fold.
 //
-// Renders a ~150 mm figurine silhouette beside a coffee mug on a shared
+// Renders a figurine with a 152 mm body beside a coffee mug on a shared
 // baseline. Hand-coded, ink strokes with one ember accent. Uses the storyfront
 // CSS vars (--ink, --clay, --ember); drop it back into any storyfront view.
 
@@ -13,7 +13,7 @@ export function SizeScale() {
       viewBox="0 0 240 130"
       className="h-auto w-full max-w-[260px]"
       role="img"
-      aria-label="The finished figurine stands about 150 millimeters tall, roughly the height of a coffee mug plus a bit"
+      aria-label="The figurine body is 152 millimeters tall, about 6 inches. The base adds height."
     >
       <line
         x1="10"
@@ -39,9 +39,9 @@ export function SizeScale() {
         <path d="M194 82 q18 6 0 26" fill="none" />
       </g>
       <g stroke="var(--ember)" strokeWidth="2" fill="none">
-        <line x1="222" y1="21" x2="222" y2="120" />
+        <line x1="222" y1="21" x2="222" y2="103" />
         <line x1="216" y1="21" x2="228" y2="21" />
-        <line x1="216" y1="120" x2="228" y2="120" />
+        <line x1="216" y1="103" x2="228" y2="103" />
       </g>
       <text
         x="212"
@@ -51,7 +51,7 @@ export function SizeScale() {
         fontWeight="700"
         textAnchor="end"
       >
-        150 mm
+        152 mm body
       </text>
     </svg>
   );

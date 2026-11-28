@@ -190,7 +190,7 @@ export function LandingSections() {
               The perfect unboxing.
             </h2>
             <p className="mt-6 max-w-[46ch] text-lg leading-relaxed text-[var(--ink)]/80">
-              Standing roughly 150 millimeters tall, these heroes are designed to feel substantial in your hands and look perfect on a desk or shelf.
+              With a 152 mm body (about 6 inches), plus a base that adds height, these heroes are designed to feel substantial in your hands and look perfect on a desk or shelf.
             </p>
             <div className="mt-10 max-w-[260px]">
               <SizeScale />

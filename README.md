@@ -39,7 +39,7 @@ Not done yet:
 - Full customer-facing figurine style/posture controls beyond the current Creative Lab preview slice
 - Richer figurine workflow backend services for 2D concept history, model history, retries, readiness, final body/base package state, and checkout eligibility
 - Meshy webhook-to-Firestore reconciliation beyond the current submit/poll preview adapter
-- Deterministic 150mm Meshy-body-to-square-base assembly, final STL/3MF package export, and print-readiness audit
+- Deployment and owner validation of the local 152 mm body/base supplier release workflow (per-file reviews, measured textured GLB, normalized painted 3MF, and revision-gated downloads/production)
 - Slicer and physical-print validation for provider-generated figurines
 - Deployed Cloud Run print-file generator endpoint
 - Fulfillment partner integration

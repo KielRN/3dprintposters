@@ -2,9 +2,24 @@
 
 All notable project changes will be documented in this file.
 
+## [Unreleased] - 2026-11-27
+
+- Implemented the 152 mm body-plus-base supplier workflow: immutable per-file reviews and corrections, required texture/image dependencies, server-measured supplier GLB dimensions, and separate resin/U1 packages. Bundle creation, single-use downloads and production start recheck the current approved revision; accepting a figurine no longer builds a ZIP containing alternative originals.
+- New Chibi builds use the tested Vertex flat-lighting pass. Operators can start the Meshy cartoon four-color conversion and poll its existing task; transaction leases prevent duplicate paid submissions. Painted 3MF normalization verifies units, transforms, color preservation, geometry correspondence and body height against the approved supplier GLB.
+- Retired the legacy repair/remesh callable from the production UI and server path. Existing outputs remain studio review files. Customer size copy now states a 152 mm body with the base adding height.
+- Changes are local implementation; no deployment, physical print, supplier order or paid provider generation was performed for this implementation.
+- Verified 129 backend tests, two emulator integration tests, 26 web tests and 93 Python tests (one quality-gate skip), plus backend build/web typecheck and an emulator browser smoke for approval/rejection, release, ZIP download and revocation. Offline full geometry proof passed on the historical 809,424-face Meshy conversion at 152.0 mm. The live body-plus-base conversion and owner/supplier visual/size acceptance remain launch checks.
+
+## [Unreleased] - 2026-11-26
+
+- Recorded owner acceptance of the 100 mm Chibi and its supports. Set the production direction to a 152 mm body plus base with human review of each Meshy return and physical-size verification at printer handoff. Home3DPrinting reconciled 91.03 g and released four reservations.
+- Ran the owner-authorized Meshy cape Auto Split experiment (`exp-027`, 50 credits) using a fresh eligible textured direct female Chibi. Added resumable named Auto Split to the standard experiment runner. At a common 152 mm body scale and matched colors/U1 settings, the whole GUI slice was 242.95 g / 27h 29m; separate body plus upright cape was 275.63 g / 30h 28m. The lower-material broad-side cape had an empty-layer warning. Recorded the comparison and owner-review artifacts in the fulfillment research; no physical plate, deployment, commit, or supplier order was started.
+
 ## [Unreleased] - 2026-11-25
 
 ### Documentation
+
+- Rechecked full-color resin figurine services and API fulfillment (OTTO MFG, Marketiger, JLC3DP, conditional Shapeways). Recorded access limits, price caveats, the i.materialise closure, and the owner's no-hand-painting requirement in the supplier research. Prepared local email/community drafts; no outreach sent, posts published, customer models uploaded, or orders placed.
 
 - Recorded the outcome of the first four-color U1 Chibi test (`BIZ-CHIBI-4C-T01-A01`, complete per the owner): the multicolor is liked, 75 mm is too small, the sword broke during support removal, and the blue cape did not show although the G-code includes it. Added next-test support changes to the U1 operations guide: 100 mm, XY gap 0.8 mm, top Z gap 0.24 mm, and flush-cutter removal. Also added Snapmaker's PLA/PETG breakaway-interface recipe for prints that leave a toolhead free, and recorded separately printed weapons as an untested option. Filament use was reconciled once in the Home3DPrinting spool ledger.
 - Started the second four-color U1 test, `BIZ-CHIBI-4C-T02-A01`: the 100 mm Chibi heroic fantasy male, 91.03 g, 11h 10m. The U1 operations guide now documents the method this test used:

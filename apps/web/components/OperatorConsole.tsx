@@ -46,6 +46,7 @@ type OperatorJobDetail = OperatorJobSummary & {
   history: Array<{ stage: string | null; at: string | null; by: string | null; note: string | null }>;
   previewUrl: string | null;
   bundleUrl: string | null;
+  manufacturing?: { releaseReady: boolean };
   files: Array<{ name: string; url: string | null }>;
 };
 
@@ -268,6 +269,22 @@ export function OperatorConsole() {
     }
   }
 
+  async function downloadSupplierPackage() {
+    if (!firebaseClients || !detail) return;
+    setActionBusy(true);
+    setError("");
+    try {
+      const download = httpsCallable<{ jobId: string }, { url: string }>(firebaseClients.functions, "downloadFigurinePackage");
+      const result = await download({ jobId: detail.jobId });
+      window.location.assign(result.data.url);
+    } catch (downloadError) {
+      setError(callableErrorMessage(downloadError, "The supplier package is no longer released. Open Print Readiness to review the current files."));
+      await loadDetail(detail.jobId);
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   if (authLoading || (user && role === null)) {
     return <section className="panel rounded-lg p-6">Checking access...</section>;
   }
@@ -420,6 +437,7 @@ export function OperatorConsole() {
                   {detail.customerName} — #{detail.displayId}
                 </h2>
                 <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button type="button" className="secondary-button h-10 min-h-0 px-3" disabled={actionBusy} onClick={() => void loadDetail(detail.jobId)}>Refresh job</button>
                   <Link
                     className="secondary-button h-10 min-h-0 px-3"
                     href={`/jobs/${detail.jobId}?operator=1`}
@@ -499,7 +517,10 @@ export function OperatorConsole() {
                   </button>
                 ) : null}
 
-                {detail.stage !== "paid" && detail.bundle.status === "ready" && detail.bundleUrl ? (
+                {detail.productType === "figurine" ? (
+                  <button type="button" disabled={actionBusy || !detail.manufacturing?.releaseReady} onClick={() => void downloadSupplierPackage()} className="secondary-button disabled:opacity-50">Download released supplier package (.zip)</button>
+                ) : null}
+                {detail.productType !== "figurine" && detail.stage !== "paid" && detail.bundle.status === "ready" && detail.bundleUrl ? (
                   <a
                     href={detail.bundleUrl}
                     className="rounded-lg border border-[var(--teal)] px-4 py-2 font-black text-[var(--teal)]"
@@ -507,12 +528,12 @@ export function OperatorConsole() {
                     Download print bundle (.zip)
                   </a>
                 ) : null}
-                {detail.stage !== "paid" && detail.bundle.status === "building" ? (
+                {detail.productType !== "figurine" && detail.stage !== "paid" && detail.bundle.status === "building" ? (
                   <span className="px-2 py-2 text-sm text-[var(--muted)]">
                     Bundle building — refresh shortly.
                   </span>
                 ) : null}
-                {detail.stage !== "paid" && detail.bundle.status === "failed" ? (
+                {detail.productType !== "figurine" && detail.stage !== "paid" && detail.bundle.status === "failed" ? (
                   <button
                     type="button"
                     disabled={actionBusy}
@@ -526,7 +547,7 @@ export function OperatorConsole() {
                 {detail.stage === "accepted" ? (
                   <button
                     type="button"
-                    disabled={actionBusy}
+                    disabled={actionBusy || (detail.productType === "figurine" && !detail.manufacturing?.releaseReady)}
                     onClick={() =>
                       void runAction({ action: "start_production" }, "operatorUpdateFulfillment")
                     }
@@ -558,6 +579,8 @@ export function OperatorConsole() {
                   </button>
                 ) : null}
               </div>
+
+              {detail.productType === "figurine" && !detail.manufacturing?.releaseReady ? <p className="text-sm text-[var(--muted)]">Review the manufacturing files and release a supplier package in Print Readiness before starting production.</p> : null}
 
               {detail.stage === "paid" &&
               detail.fulfillmentMode === "manual_proof_required" &&
@@ -664,7 +687,7 @@ export function OperatorConsole() {
               {detail.stage !== "paid" && detail.files.length > 0 ? (
                 <details className="rounded-lg border border-black/10 p-3">
                   <summary className="cursor-pointer text-sm font-black">
-                    Additional files
+                    {detail.productType === "figurine" ? "Studio original files (not released supplier files)" : "Additional files"}
                   </summary>
                   <ul className="mt-2 flex flex-col gap-1 text-sm">
                     {detail.files.map((file) => (

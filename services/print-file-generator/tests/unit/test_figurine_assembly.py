@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 
 import pytest
 
@@ -72,6 +73,7 @@ def test_assembly_exports_review_artifacts_and_metadata(tmp_path: Path) -> None:
         "assembledPreviewGlb",
         "assembledStl",
         "assembled3mf",
+        "supplierGlb",
         "sourcePreviewGlb",
         "sourceNamedBaseStl",
         "metadata",
@@ -80,9 +82,9 @@ def test_assembly_exports_review_artifacts_and_metadata(tmp_path: Path) -> None:
         assert Path(artifact_path).is_file()
 
     metrics = response["metrics"]
-    assert metrics["targetBodyHeightMm"] == pytest.approx(150.0)
+    assert metrics["targetBodyHeightMm"] == pytest.approx(152.0)
     assert metrics["bodyHeightBeforeScaleMm"] == pytest.approx(30.0)
-    assert metrics["scaleFactor"] == pytest.approx(5.0)
+    assert metrics["scaleFactor"] == pytest.approx(152.0 / 30.0)
     assert metrics["detectedSourceUpAxis"] == "y"
     # The body must float a clearance gap above the base top plane so the
     # print service can edit away any provider-added plinth before joining.
@@ -96,8 +98,50 @@ def test_assembly_exports_review_artifacts_and_metadata(tmp_path: Path) -> None:
         abs=0.001,
     )
     assert metrics["bodyPlacementContact"]["method"] == "lowest_bounds_broad_footprint"
-    # base 24mm + 10mm gap + 150mm body
-    assert metrics["assembledExtentsMm"]["z"] == pytest.approx(184.0, abs=0.01)
+    # Editable review: base 24mm + 10mm gap + 152mm body.
+    assert metrics["assembledExtentsMm"]["z"] == pytest.approx(186.0, abs=0.01)
+
+
+def test_supplier_glb_is_measured_in_meters_with_textures_transforms_and_no_gap(tmp_path):
+    import numpy as np
+    import trimesh
+    from PIL import Image
+
+    def textured_body(path):
+        mesh = trimesh.creation.box(extents=(8, 30, 12))
+        mesh.visual = trimesh.visual.texture.TextureVisuals(
+            uv=np.zeros((len(mesh.vertices), 2)),
+            image=Image.new("RGB", (2, 2), (215, 33, 57)),
+        )
+        scene = trimesh.Scene()
+        transform = np.eye(4)
+        transform[:3, :3] *= 2
+        transform[:3, 3] = (22, 40, -11)
+        scene.add_geometry(mesh, node_name="provider", transform=transform)
+        scene.export(path)
+
+    response = assemble_figurine_package(
+        _request(tmp_path, body_writer=textured_body), storage=LocalFilesystemStorage()
+    )
+    payload = Path(response["artifact_paths"]["supplierGlb"]).read_bytes()
+    delivery = response["metrics"]["supplierDelivery"]
+    assert delivery["units"] == "mm"
+    assert delivery["sha256"] == hashlib.sha256(payload).hexdigest()
+    assert delivery["bodyHeightMm"] == pytest.approx(152, abs=0.001)
+    assert delivery["dimensionsMm"]["z"] == pytest.approx(176, abs=0.001)
+    loaded = trimesh.load(response["artifact_paths"]["supplierGlb"], force="scene")
+    parts = loaded.dump()
+    body = next(p for p in parts if p.visual.kind == "texture")
+    base = next(p for p in parts if p.visual.kind != "texture")
+    # Delivery follows canonical glTF Y-up. Convert back to manufacturing Z-up.
+    assert body.extents[1] * 1000 == pytest.approx(152, abs=.001)
+    print_orientation = trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])
+    body.apply_transform(print_orientation)
+    base.apply_transform(print_orientation)
+    assert body.extents * 1000 == pytest.approx([152 * 8 / 30, 152 * 12 / 30, 152])
+    assert base.extents * 1000 == pytest.approx([105.24382, 105.24381, 24], abs=0.001)
+    assert body.bounds[0, 2] == pytest.approx(base.bounds[1, 2], abs=1e-6)
+    assert np.array(body.visual.material.baseColorTexture)[0, 0, :3].tolist() == [215, 33, 57]
 
 
 def test_assembly_seats_provider_base_instead_of_low_outlier(
@@ -130,3 +174,13 @@ def test_assembly_rejects_missing_body_input(tmp_path: Path) -> None:
 
     with pytest.raises(FileNotFoundError):
         assemble_figurine_package(request, storage=LocalFilesystemStorage())
+
+
+def test_assembly_rejects_corrupted_supplier_upload(tmp_path):
+    class CorruptingStorage(LocalFilesystemStorage):
+        def write_bytes(self, path, data, *, content_type):
+            super().write_bytes(path, data + b"corrupted" if path.endswith("supplier.glb") else data,
+                                content_type=content_type)
+
+    with pytest.raises(ValueError, match="checksum"):
+        assemble_figurine_package(_request(tmp_path), storage=CorruptingStorage())

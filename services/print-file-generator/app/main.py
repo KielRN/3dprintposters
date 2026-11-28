@@ -1,11 +1,14 @@
 from fastapi import FastAPI, HTTPException
 
 from .figurine_assembly import assemble_figurine_package
+from .figurine_color_print import normalize_color_print
 from .figurine_name_base import NameValidationError, generate_named_base_bundle
 from .packages import generate_print_file_bundle
 from .models import (
     FigurineAssemblyRequest,
     FigurineAssemblyResponse,
+    FigurineColorPrintNormalizeRequest,
+    FigurineColorPrintNormalizeResponse,
     FigurineNamedBaseRequest,
     FigurineNamedBaseResponse,
     PrintFileGenerationRequest,
@@ -77,3 +80,14 @@ async def assemble_figurine_print_package(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return FigurineAssemblyResponse(**payload)
+
+
+@app.post("/v1/figurine/normalize-color-print", response_model=FigurineColorPrintNormalizeResponse)
+async def normalize_figurine_color_print(request: FigurineColorPrintNormalizeRequest):
+    storage = (GoogleCloudStorage() if request.source_3mf_path.startswith("gs://")
+               or request.reference_glb_path.startswith("gs://")
+               or request.output_prefix.startswith("gs://") else LocalFilesystemStorage())
+    try:
+        return normalize_color_print(request, storage=storage)
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

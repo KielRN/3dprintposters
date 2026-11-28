@@ -13,12 +13,26 @@ service firebase.storage {
 
     function isAdmin() {
       return hasAccount()
-        && (request.auth.token.admin == true
-          || request.auth.token.role == "admin");
+        && (request.auth.token.get("admin", false) == true
+          || request.auth.token.get("role", "") == "admin");
     }
 
     function underUserPath(uid) {
       return hasAccount() && request.auth.uid == uid;
+    }
+
+    function isOperator() {
+      return hasAccount() && (isAdmin()
+        || request.auth.token.get("operator", false) == true
+        || request.auth.token.get("role", "") == "operator");
+    }
+
+    match /operator-uploads/{operatorUid}/{jobId}/{fileName} {
+      allow read: if isOperator() && request.auth.uid == operatorUid;
+      allow create: if isOperator() && request.auth.uid == operatorUid
+        && request.resource.size <= 100 * 1024 * 1024
+        && fileName.matches('.*[.](glb|3mf)');
+      allow update, delete: if false;
     }
 
     match /uploads/{uid}/{jobId}/{fileName} {

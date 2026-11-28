@@ -365,7 +365,7 @@ class FigurineAssemblyRequest(BaseModel):
     base_id: str = Field(default="figurine-square-v1", min_length=1)
     named_base_revision: str = Field(min_length=1)
     output_prefix: str = Field(min_length=1)
-    target_body_height_mm: float = Field(default=150.0, gt=0)
+    target_body_height_mm: float = Field(default=152.0, gt=0, allow_inf_nan=False)
 
 
 class FigurineAssemblyResponse(BaseModel):
@@ -378,3 +378,24 @@ class FigurineAssemblyResponse(BaseModel):
     artifact_paths: dict[str, str]
     metrics: dict
     warnings: list[str] = Field(default_factory=list)
+
+
+class FigurineDimensionsMm(BaseModel):
+    x: float = Field(gt=0, allow_inf_nan=False)
+    y: float = Field(gt=0, allow_inf_nan=False)
+    z: float = Field(gt=0, allow_inf_nan=False)
+
+
+class FigurineColorPrintNormalizeRequest(BaseModel):
+    job_id: str = Field(min_length=1)
+    uid: str = Field(min_length=1)
+    source_3mf_path: str = Field(min_length=1)
+    reference_glb_path: str = Field(min_length=1)
+    output_prefix: str = Field(min_length=1)
+    reference_dimensions_mm: FigurineDimensionsMm
+    body_height_mm: float = Field(default=152.0, gt=0, allow_inf_nan=False)
+
+
+class FigurineColorPrintNormalizeResponse(BaseModel):
+    artifact_path: str
+    delivery: dict

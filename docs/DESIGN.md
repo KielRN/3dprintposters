@@ -389,6 +389,7 @@ proof.
   at the buy moment - the 150 mm size-scale was pulled off the claim block for
   this reason (kept in `.tmp/media-collection/SizeScale.tsx` for reuse).
 - *Victory framing.* Checkout is claiming, not paying (see "Voice and copy").
+- Product size copy states **152 mm body (about 6 inches), with the base adding height**. Do not describe 152 mm as the complete assembled height; finished dimensions come from server measurement.
 
 ## File map
 

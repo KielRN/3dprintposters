@@ -177,8 +177,8 @@ export function ProjectPageView({
                 <dd className="font-bold">{conceptCount}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-[var(--muted)]">Finished height</dt>
-                <dd className="font-bold">About 150 mm</dd>
+                <dt className="text-[var(--muted)]">Body height</dt>
+                <dd className="font-bold">152 mm (about 6 in); base adds height</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-[var(--muted)]">Every print</dt>

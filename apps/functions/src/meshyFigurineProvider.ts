@@ -357,24 +357,14 @@ async function runBuildPhase(
   }
 
   const previewGlb = `${input.outputPrefix}/model.glb`;
-  const thumbnailPath = buildTask.thumbnail_url
-    ? `${input.outputPrefix}/thumbnail.png`
-    : null;
+  // Keep every returned variant/texture; the studio reviews the exact files.
+  const savedAssets = await saveDirectModelTaskAssets({ ...input, sourceImagePath: input.sourceImagePath ?? "" }, buildTask);
+  const thumbnailPath = savedAssets.thumbnailPath;
   const bucket = getConfiguredStorageBucket();
-  await saveRemoteFile({
-    url: glbUrl,
-    storagePath: previewGlb,
-    contentType: "model/gltf-binary",
-    metadata: storageMetadata(input, "creative-lab-original-glb"),
-  });
-
-  if (buildTask.thumbnail_url && thumbnailPath) {
-    await saveRemoteFile({
-      url: buildTask.thumbnail_url,
-      storagePath: thumbnailPath,
-      contentType: "image/png",
-      metadata: storageMetadata(input, "creative-lab-thumbnail"),
-    });
+  for (const [index, url] of (prototypeTask.image_urls ?? []).entries()) {
+    if (url) await saveRemoteFile({ url,
+      storagePath: `${input.outputPrefix}/prototype-${index + 1}${extensionFromUrl(url, ".png")}`,
+      contentType: "image/png", metadata: storageMetadata(input, "creative-lab-prototype") });
   }
 
   const availableFormats = Object.entries(buildTask.model_urls ?? {})
@@ -392,6 +382,7 @@ async function runBuildPhase(
     buildTask: sanitizeTask(buildTask),
     availableFormats,
     canonicalUpstreamAsset: "model.glb",
+    savedAssets: savedAssets.assets,
     downstreamPrintTooling: "not_run",
     printReadiness: "needs_review",
     createdAt: new Date().toISOString(),

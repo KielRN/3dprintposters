@@ -261,7 +261,7 @@ steps, each described below:
 3. painting the head as a support blocker
 4. patching a saved Orca project instead of importing the Meshy 3MF
 
-The physical result is not reviewed yet.
+The owner accepted the finished sample and its supports on 2026-11-26.
 
 **1. Remove shadows before Meshy.** Meshy's cartoon four-color conversion groups
 the model's texture colors, and that texture already includes the lighting from
@@ -351,7 +351,7 @@ prime tower is again more than half the material.
 - In Preview, the white line on the head is the seam marker (the "Seams" legend
   option), not paint.
 
-The start receipt is `receipts/BIZ-CHIBI-4C-T02/start-receipt.json` in Home3DPrinting.
+On 2026-11-26 the owner accepted the print and reported that the supports worked well. The sample measured about four inches, roughly 30% shorter than the PolyX 3D samples by the owner's comparison. Use 152 mm for the upright production body, with the base adding height. Re-slice at production size to measure material and time. The 91.03 g and 11h 10m figures above apply to the 100 mm test. Home3DPrinting holds the start and completion receipts under `receipts/BIZ-CHIBI-4C-T02/`.
 
 ## Verified First Job: Open SAMLA Top-Cover Base
 

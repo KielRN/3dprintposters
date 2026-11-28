@@ -29,6 +29,9 @@ import {
   type WorkflowGenerationWorkflow,
 } from "./figurineWorkflowConfig.js";
 import { hasManualProofFulfillmentMode } from "./generationRecovery.js";
+import { prepareFigurineFlatLighting } from "./figurineColorPrint.js";
+import { registerProviderFiles, recordManufacturingArtifacts } from "./manufacturingArtifacts.js";
+import { fingerprint } from "./figurineRelease.js";
 
 export type FigurineBuildStatus = "queued" | "running" | "ready" | "failed";
 
@@ -652,6 +655,17 @@ export async function runFigurineBuild(input: {
     bucketName,
     outputPrefix,
   });
+  // New Chibi bodies use the tested flat-lighting source before Meshy. An
+  // existing prototype was built from different pixels and cannot be reused.
+  const flat = !existingAsset && input.generationWorkflow === "creative_lab_figure" &&
+    process.env.MESHY_FIGURINE_PROVIDER_MODE !== "fixture"
+      ? await prepareFigurineFlatLighting({ uid: input.uid, jobId: input.jobId, sourceImagePath: input.selectedImagePath }) : null;
+  const buildImagePath = flat?.storagePath ?? input.selectedImagePath;
+  if (flat) {
+    await recordManufacturingArtifacts({jobRef: input.jobRef, uid: input.uid, group: "flat-lighting",
+      taskId: `flat-${flat.sha256}`, parentRevision: flat.sourceSha256,
+      files: [{role: "flat-lighting-image", sourcePath: flat.storagePath}]});
+  }
   const generation = existingAsset
     ? {
         provider: (useHi3dDirect ? "hi3d" : "meshy") as "meshy" | "hi3d",
@@ -688,7 +702,7 @@ export async function runFigurineBuild(input: {
             modelId,
             apiKey: resolveMeshyApiKeyForFigurine(),
           })
-      : input.prototypeTaskId
+      : input.prototypeTaskId && !flat
         ? await buildCreativeLabFigurineFromPrototype({
             jobId: input.jobId,
             uid: input.uid,
@@ -701,11 +715,15 @@ export async function runFigurineBuild(input: {
         : await generateCreativeLabFigurinePreview({
             jobId: input.jobId,
             uid: input.uid,
-            sourceImagePath: input.selectedImagePath,
+            sourceImagePath: buildImagePath,
             outputPrefix,
             modelId,
             apiKey: resolveMeshyApiKeyForFigurine(),
           });
+
+  await registerProviderFiles({ jobRef: input.jobRef, uid: input.uid, outputPrefix,
+    taskId: generation.buildTaskId ?? generation.modelTaskId ?? generation.modelId,
+    parentRevision: fingerprint([input.selectedImagePath, flat?.sha256 ?? null]) });
 
   const generationWarnings = figurinePreviewWarningsForWorkflow(
     generation.workflow,
@@ -1017,6 +1035,8 @@ export const onFigurineBuildQueued = onDocumentWritten(
     secrets: [
       "APP_STORAGE_BUCKET",
       "MESHY_API_KEY",
+      "VERTEX_PROJECT", "VERTEX_LOCATION", "VERTEX_GCS_BUCKET", "VERTEX_IMAGE_MODEL",
+      "VERTEX_MAX_SOURCE_IMAGE_BYTES", "VERTEX_API_KEY",
       "HI3D_ACCESS_KEY",
       "HI3D_SECRET_KEY",
     ],

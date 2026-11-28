@@ -4,7 +4,7 @@ Status: active
 
 Started: 2026-08-08
 
-Updated: 2026-10-24
+Updated: 2026-11-25
 
 Owner: TBD
 
@@ -27,6 +27,31 @@ OVERTURE TPU 95A Black 1.75mm/1kg spool expected 2026-10-25; receipt and TPU
 printing are unverified. These belong to the separate spool-case project.
 
 ## Current Evidence
+
+### Full-color resin services and APIs - 2026-11-25
+
+Owner direction: source figurines whose colors are produced during resin printing, with no hand painting required from us. CJ270 is an example, not a required printer. Full-color photopolymer/material jetting, including Mimaki, full-color PolyJet, and WJP, are relevant. Cleanup, support removal, curing, and clear protective finishes remain normal manufacturing steps; color painting must not be necessary.
+
+Earlier research in `docs/ARCHITECTURE.md` and `docs/STL_CONVERSION_WORKFLOW.md` parked Sculpteo API work until full-color suitability for relief could be established. This search concerns standalone Chibi figurines around 150 mm tall. The earlier assembled quotation model was approximately 173 x 129 x 105 mm; quote the actual assembly and deterministic base, not height alone.
+
+These are first-party published capabilities checked on 2026-11-25, not authenticated API tests, supplier replies, negotiated quotes, or physical quality validation.
+
+| Service | Full-color resin evidence | API evidence / limits | Commercial questions |
+| --- | --- | --- | --- |
+| **OTTO MFG**, Minden, Nevada | [Service](https://ottomfg.com/) lists full-color resin, matte finish, and 30-200 mm online sizes. [Business service](https://ottomfg.com/business) advertises finishing/QC, white-label packaging, and customer drop shipping. | [Docs](https://ottomfg.com/docs) cover files, models, inspection, pricing, quotes, orders, payments, and webhooks. [Access](https://ottomfg.com/docs/access) requires a business account/key. Still labeled preview; [testing guidance](https://ottomfg.com/docs/support) says to request instructions and public sandbox is planned. | Six-inch pieces advertised **from $115 at volume before shipping**; starting rates higher. Not our model's quote and not yet an improvement over the $100 baseline. Request 100/150 mm and assembly quotes, mass/hollowing assumptions, pilot rates, and different models per order. Homepage US-only wording and broader business-page geography need clarification if Mexico delivery matters. |
+| **Marketiger**, Eindhoven, Netherlands | [FAQ](https://marketiger3d.com/marketiger-faqs/) describes UV-curable full-color photopolymer and Mimaki printing. | [Getting started](https://www.docs.marketiger3d.com/docs/getting-started/) covers upload, processing/price, orders, status/tracking. Provider-assigned project required to upload/order. [Production setup](https://www.docs.marketiger3d.com/docs/production-deployment/) is separate from the documented development environment. | [Terms](https://marketiger3d.com/terms-conditions/) estimate roughly 10 working days production excluding transit; tax/shipping/import costs extra unless agreed. Ask for US landed quote, MOQ, white label, and customer-specific models. [Contact](https://marketiger3d.com/contact-us/): support@marketiger3d.com. |
+| **JLC3DP**, China import path | [WJP full-color resin service](https://jlc3dp.com/news/jlc3dp-full-color-resin-printing-service-is-online); [tough resin](https://jlc3dp.com/help/article/full-color-tough-resin) includes figurines. [Intake](https://jlc3dp.com/help/article/instructions-for-placing-full-color-printing-orders) requires color-bearing files and engineering review. | [API application](https://jlc3dp.com/help/article/jlc3dp-api) separates pricing-only access from upload/pricing/order/status access. Ordering approval depends on business/import experience and unspecified monthly volume. **WJP/full-color jobs through the API remain unconfirmed.** | Entry prices are not 150 mm quotes. Request 1/10/25/50 different-model quotes, freight/duties, API volume threshold, direct delivery, fragile-feature durability, and white label. Published API contact: support@jlcpcb.com. |
+| **Shapeways**, conditional lead | [Legacy HD Full Color page](https://www.shapeways.com/materials/high-definition-full-color) describes Mimaki photopolymer; this does not establish current orderability. | [Current API FAQ](https://www.shapeways.com/faq/does-shapeways-offer-an-api) confirms integration options; [developer site](https://developers.shapeways.com/) describes uploads/orders/materials. | Confirm active full-color manufacturing and availability to new API partners before treating as qualified. Current FAQ contact: support@shapeways.com. |
+
+Historical/secondary options:
+
+- **Sculpteo:** [API docs](https://www.sculpteo.com/en/developer/webapi/upload/direct/) remain public, but [current offerings](https://www.sculpteo.com/en/) list PolyJet VeroWhite/VeroClear. A qualifying full-color resin service was not established. Old multicolor fields or general technology articles are insufficient evidence.
+- **i.materialise:** [Materialise OnSite closure notice](https://onsite.helpjuice.com/en_US/can-i-still-access-my-imaterialise-account-and-models-after-the-platform-closure) confirms closure on 2025-10-31 and account/model access ending 2026-04-01. The old consumer API is not a current option. OnSite is a separate service; equivalent full-color/API capability was not verified.
+- WhiteClouds' current general printing page did not establish a public ordering API or specifically committed full-color resin capability for this job. Lower-priority manual inquiry only.
+
+Execution priority: request comparable samples/quotes from OTTO, Marketiger, and JLC3DP, with Shapeways conditional. Keep five Mexico contacts as capability/referral leads, not verified full-color resin operators. Manufacturer/community inquiries ask for the same no-painting capability without promising volumes. Validate a neutral sample and repeat pilot before implementing an API. Keep provider credentials/orders server-side with order idempotency and production/tracking reconciliation.
+
+Prepared ten email drafts and two community drafts under ignored `.tmp/supplier-outreach/2026-11-25/OUTREACH_REVIEW.txt`. Both connected Gmail accounts were readable, but targeted searches did not recover prior Mexico threads; newer replies and original sender remain unverified. Connected Hostinger exposes an unrelated mailbox and was not searched further. Drafts have no chosen From account and were not saved to Gmail. No sends, posts, accounts, keys, model uploads, purchases, or authenticated API tests occurred. Recheck community rules/membership before publishing.
 
 PolyX facts confirmed by the owner on 2026-08-11 and reconfirmed on 2026-08-26:
 
@@ -347,8 +372,7 @@ Production implications:
 - The prime tower remains the largest material and time cost for four-color
   figurines.
 
-Physical quality, support removal and real grams used are pending. Method and
-settings are in
+On 2026-11-26 the owner reported that the print came out great and the supports worked well. It measured about four inches, roughly 30% shorter than the PolyX samples. The production target is a 152 mm upright body plus the base. Quote the actual overall width, depth and height of the finished export and specify import at 100% scale. The 91.03 g reconciliation uses the 100 mm slice. Actual weight, cleanup time and six-inch unit economics are still open. Method and settings are in
 [U1 operations](../docs/SNAPMAKER_U1_OPERATIONS.md#test-2-100-mm-chibi-male-biz-chibi-4c-t02-a01).
 
 #### 2026-10-21 - Broader Search For Recent Segmentation Models
@@ -697,3 +721,33 @@ Privacy and commercial terms:
 | 2026-08-11 | Added an AI-assisted multicolor segmentation cost-reduction track. | The hypothesis is that printer-addressable color regions could shift Molly's role from full-surface painting toward targeted detail/touch-up. The specific AI model is still unidentified and no manufacturing result has been validated. | Identify the model, verify its terms and true multicolor export, then run a timed cost/quality comparison on the representative figurine. |
 | 2026-08-12 | Sent Resino Lab the Chibi Fantasy Female quotation package in the existing Gmail thread. | The email included a watertight quotation STL simplified from the full-resolution assembled model while preserving approximately `173 x 129 x 105mm` overall dimensions, plus the approved color/finish JPG. It requested fully finished pricing for 1, 10, 25, and 50 units; print/prep/paint/packaging breakdown; lead time; San Antonio shipping; and manufacturability recommendations. The message stated that the files are quotation-only and must not be published, reused, or shared. | Record Resino Lab's painted, batch, and landed-cost response; send the full-resolution production file only after process and handling terms are confirmed. |
 | 2026-08-26 | Reconfirmed the final PolyX 3D painted cost after the finished figurines were received. | Final cost was exactly `$100` per painted figurine (`$300` for three). | Retain this as the current U.S. finished-sample cost baseline while pursuing an itemized breakdown and lower-cost repeatable alternatives. |
+
+## 2026-11-26: Cape Auto Split Experiment (exp-027)
+
+The owner authorized the experiment credits. The August direct female task was no longer available, and read-only Meshy listings returned no current direct models. The standard runner generated one fresh textured Meshy 6 direct model from the saved V3 female cape concept, then requested `mode: by_parts`, `prompt: the cape`, `layout: assembled`, `keep_texture: true`, GLB/3MF/OBJ, and no connectors. Meshy returned two selectable parts. This remains an experiment, with visual quality reserved for the owner.
+
+Actual spend: **50 credits** (30 direct model, 10 Auto Split, 10 cartoon four-color diagnostic); balance 3,187 → 3,137. Source task `01a2187e-713c-7220-94c9-60573fb0e229`; split task `01a21884-dbcb-7670-b180-b4214d826207`; color diagnostic `01a21885-0390-715b-865f-676cdfd5b7ca`. No paid repair or retry was submitted.
+
+The reference image's display disc became geometry. Both whole and split received the same disc-removal plane before one common scale to **152 mm upright body height, without a base**. Whole and assembled split bounds match numerically: **115.25 × 80.66 × 152 mm**. The body part is **98.18 × 80.66 × 152 mm**, and the upright cape is **92.64 × 41.38 × 75.98 mm**. The cape is one connected shell and watertight after welding; the source/body retain topology warnings. Meshy's source analysis reported 48 non-manifold edges, one hole, and 406 degenerate faces. Foot cuts, cape cuts, textures, and colors need owner review.
+
+Meshy's cartoon diagnostic returned brown/white/navy/gold regions, with no independent blue-cape versus dark-hair color group. The slicing comparison therefore uses a single deterministic source-texture map to blue, white, skin (also gold), and black, transferred to both versions; new cut faces inherit adjacent source colors. Small non-blue cape regions remain. This is **not a single-blue cape experiment** or the accepted male's delit/eye-fix workflow. All four prepared projects have identical machine/material/process settings: U1 four 0.4 mm nozzles, 0.12 mm layers, organic supports at 15°, build-plate-only, top gap 0.24 mm, XY gap 0.8 mm, prime volume 15 mm³, 15% infill, two walls. No head support blocker is painted in either control or split.
+
+All slices and exports below were produced in the official Snapmaker Orca 2.4 GUI. Time is the slicer's estimate, summed across plates; grams are slicer estimates, not physical consumption. Support/tower allocations are from its Filament table. Changes use exported G-code footer counts (GUI initial-selection counts can differ by one).
+
+| Configuration | Model g | Support g | Tower g | Total g | Changes | Estimated time |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Whole, one plate (control) | 118.58 | 50.24 | 74.12 | **242.95** | 2,078 | **27h 29m 00s** |
+| Split body plate | 104.29 | 49.96 | 68.09 | 222.34 | 1,810 | 24h 55m 47s |
+| Upright cape plate | 17.74 | 9.60 | 25.95 | 53.29 | 442 | 5h 32m 18s |
+| **Split body + upright cape** | **122.03** | **59.56** | **94.04** | **275.63** | **2,252** | **30h 28m 05s** |
+| Broad-side cape diagnostic, 35.08 mm geometry height | 17.39 | 6.17 | 12.54 | 36.10 | 268 | 4h 08m 39s |
+
+The upright split adds **32.68 g (+13.45%)**, **19.92 g tower**, **9.32 g support**, **174 changes**, and **2h 59m 05s**. The broad-side diagnostic plus body still adds **15.49 g** and **1h 35m 26s**, with no reduction in total changes; Orca reports empty layers at **33.08–34.04 mm** and says that cape cannot be printed. Retain it as a diagnostic, not a print candidate. The upright slice did not show that warning; it is not a physical-quality approval.
+
+**Finding for this cut and color assignment:** neither tested orientation demonstrates a material/time saving that could fund extra assembly labor. This does not establish the result for a recolored single-blue cape, another cut, or another source. No production direction changed. Physical fit, glue/seam strength, support-removal effort, finishing minutes, and the owner's visual acceptance remain untested. No printer upload/start, supplier order, or app deployment occurred.
+
+Local evidence is under ignored `.tmp/experiments/meshy/standard/exp-027-cape-auto-split/`: `comparison.json`, `review/dimensions.json`, `review/owner-review.png`, `review/cape-split-textured.blend`, textured GLBs, selectable 3MFs, per-part STLs, `analysis/` scripts, and `u1-print/` projects/G-code/GUI exports/checksums. Original source and color diagnostic folders are adjacent, suffixed `-source` and `-colors`. Review the cut and stock-color previews before choosing any physical trial; every physical plate would require fresh bed-clear and spool confirmation.
+
+The standard runner now supports `--workflow auto-split --split-input-task-id <eligible-task-id> --split-prompt "the cape" --run-folder-name <folder>`. Reusing the same folder resumes its recorded task and does not resubmit; uncertain submissions require provider-list reconciliation. Syntax, offline submission/resume guards, actual completed-run resume, common bounds/scale, and identical slicer settings were checked.
+
+Primary sources: [Meshy Auto Split API](https://docs.meshy.ai/en/api/auto-split), [Meshy printable-parts cookbook](https://www.meshy.ai/developers/cookbook/recipes/split-3d-model-for-printing/).
