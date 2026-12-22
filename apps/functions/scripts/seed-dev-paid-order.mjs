@@ -90,7 +90,7 @@ function defaultPriceSnapshot(productType, paintOption) {
   if (productType === "figurine") {
     return {
       currency: "usd",
-      unitAmount: paintOption === "painted" ? 14900 : 9900,
+      unitAmount: paintOption === "painted" ? 12900 : 5900,
       stripePriceId: null,
     };
   }

@@ -36,6 +36,8 @@
     "graphify:update:deep": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/graphify/update-graph.ps1 -Deep",
     "graphify:update:global": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/graphify/update-graph.ps1 -Global",
     "stripe:create-poster-product": "node scripts/stripe/create-poster-product.mjs",
+    "stripe:setup-live": "node scripts/stripe/setup-live-stripe.mjs",
+    "stripe:setup-live:dry-run": "node scripts/stripe/setup-live-stripe.mjs --dry-run",
     "typecheck": "npm --workspaces --if-present run typecheck",
     "format": "prettier --write ."
   },

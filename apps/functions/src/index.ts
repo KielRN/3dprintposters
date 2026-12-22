@@ -137,8 +137,8 @@ const stripeFigurinePaintedPriceId = defineSecret(
 const stripeFigurineUnpaintedPriceId = defineSecret(
   "STRIPE_FIGURINE_UNPAINTED_PRICE_ID",
 );
-const figurineUnpaintedFallbackCents = 9900;
-const figurinePaintedFallbackCents = 14900;
+const figurineUnpaintedFallbackCents = 5900;
+const figurinePaintedFallbackCents = 12900;
 
 function optionalRuntimeValue(value: string | undefined): string | null {
   const trimmed = value?.trim();
@@ -1656,9 +1656,12 @@ function checkoutLineItems(input: {
                 product_data: {
                   name:
                     input.paintOption === "painted"
-                      ? "Custom 3D Printed Figurine (painted)"
-                      : "Custom 3D Printed Figurine (unpainted)",
-                  description: "Custom figurine from your photo",
+                      ? "Custom 3D Printed Figurine (Painted & finished)"
+                      : "Custom 3D Printed Figurine (4-color printed, unpainted)",
+                  description:
+                    input.paintOption === "painted"
+                      ? "Launch discount (reg. $149) · 6-inch hand-painted custom figurine with named base · Free shipping"
+                      : "Launch discount (reg. $99) · 6-inch four-color 3D printed custom figurine with named base · Free shipping",
                 },
               },
             },
@@ -1760,6 +1763,19 @@ async function createStripeCheckoutForJob(input: {
       shipping_address_collection: {
         allowed_countries: ["US", "CA"],
       },
+      ...(isFigurine
+        ? {
+            shipping_options: [
+              {
+                shipping_rate_data: {
+                  type: "fixed_amount" as const,
+                  fixed_amount: { amount: 0, currency: "usd" as const },
+                  display_name: "Free launch shipping",
+                },
+              },
+            ],
+          }
+        : {}),
       line_items: lineItems,
       metadata: {
         uid: input.accountUid,

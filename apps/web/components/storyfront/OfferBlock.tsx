@@ -31,8 +31,8 @@ const tiers: Array<{
   },
   {
     id: "unpainted",
-    title: "Unpainted",
-    body: "The clean printed sculpt, ready for your own brush.",
+    title: "4-color printed (unpainted)",
+    body: "Printed directly in four colors on our studio 3D printer, ready for your shelf.",
   },
 ];
 

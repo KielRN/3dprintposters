@@ -45,8 +45,8 @@ type CheckoutResult = {
 };
 
 const prices: Record<PaintOption, number> = {
-  unpainted: 9900,
-  painted: 14900,
+  unpainted: 5900,
+  painted: 12900,
 };
 
 function formatMoney(cents: number) {
@@ -241,7 +241,7 @@ export function ManualFigurineCheckout({ jobId }: { jobId: string }) {
                 <strong>
                   {paintOption === "painted"
                     ? "Painted and finished"
-                    : "Unpainted"}
+                    : "4-color printed (unpainted)"}
                 </strong>
                 <span className="text-[var(--muted)]">Price</span>
                 <strong>{formatMoney(prices[paintOption])}</strong>
@@ -265,7 +265,9 @@ export function ManualFigurineCheckout({ jobId }: { jobId: string }) {
                     >
                       <span className="inline-flex items-center gap-2">
                         <Palette size={16} aria-hidden="true" />
-                        {option === "painted" ? "Painted" : "Unpainted"}
+                        {option === "painted"
+                          ? "Painted"
+                          : "4-color printed (unpainted)"}
                       </span>
                       <span className="mt-1 block text-xs text-[var(--muted)]">
                         {formatMoney(prices[option])}
