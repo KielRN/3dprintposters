@@ -98,20 +98,39 @@ function addSecretVersion(secretName, secretValue) {
     os.tmpdir(),
     `stripe-secret-${secretName}-${process.pid}-${Date.now()}.txt`,
   );
+  const gcloudArgs = [
+    "secrets",
+    "versions",
+    "add",
+    secretName,
+    `--data-file=${tempFile}`,
+    `--project=${projectId}`,
+  ];
   try {
     fs.writeFileSync(tempFile, secretValue, { encoding: "utf8", mode: 0o600 });
-    execFileSync(
-      gcloud,
-      [
-        "secrets",
-        "versions",
-        "add",
-        secretName,
-        `--data-file=${tempFile}`,
-        `--project=${projectId}`,
-      ],
-      { stdio: ["ignore", "pipe", "pipe"] },
-    );
+    if (process.platform === "win32") {
+      execFileSync(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-NonInteractive",
+          "-Command",
+          "& $env:__GCLOUD_BIN secrets versions add $env:__SECRET_NAME --data-file=$env:__DATA_FILE --project=$env:__PROJECT_ID; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }",
+        ],
+        {
+          stdio: ["ignore", "pipe", "pipe"],
+          env: {
+            ...process.env,
+            __GCLOUD_BIN: gcloud,
+            __SECRET_NAME: secretName,
+            __DATA_FILE: tempFile,
+            __PROJECT_ID: projectId,
+          },
+        },
+      );
+    } else {
+      execFileSync(gcloud, gcloudArgs, { stdio: ["ignore", "pipe", "pipe"] });
+    }
   } finally {
     if (fs.existsSync(tempFile)) {
       fs.unlinkSync(tempFile);
@@ -145,8 +164,8 @@ async function main() {
   const dryRun = hasFlag("--dry-run");
   const recreateWebhook = hasFlag("--recreate-webhook");
   const env = {
-    ...parseEnvFile(".env"),
     ...parseEnvFile("apps/functions/.secret.local"),
+    ...parseEnvFile(".env"),
     ...process.env,
   };
   const secretKey = (env.STRIPE_SECRET_KEY ?? "").trim();
