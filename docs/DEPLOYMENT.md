@@ -193,20 +193,20 @@ Release gates before branded public traffic:
 
 ## Stripe
 
-Use Stripe test mode until the full order and fulfillment state machine is proven.
+As of 2026-12-22, Stripe runs in **LIVE** mode on `app-3dprintyou` (and in active local `.env` / `apps/functions/.secret.local`, with test keys commented out in `.env`). Use `npm run stripe:setup-live:dry-run` / `npm run stripe:setup-live` (`scripts/stripe/setup-live-stripe.mjs`) to audit or update live products, prices, webhook, and Secret Manager versions without printing secret values.
 
-Required secrets:
+Live products, launch prices, and webhook:
 
-- `VERTEX_API_KEY`
-- `MESHY_API_KEY`
+- `STRIPE_FIGURINE_PAINTED_PRICE_ID`: `price_1UpVpmJMSxLnpBGhxSeub2cL` (`prod_VrEIgnrApB8NW9`, `$129.00` launch discount from `$149`, free shipping)
+- `STRIPE_FIGURINE_UNPAINTED_PRICE_ID`: `price_1UpVpmJMSxLnpBGhQ6tdeUi3` (`prod_VrEIqETdJOu0rW`, `$59.00` 4-color printed launch discount from `$99`, free shipping)
+- Live webhook `we_1UpVr0JMSxLnpBGhJIV80Evz`: `https://stripewebhook-afb3b4gh5a-uc.a.run.app` (`checkout.session.completed`, `checkout.session.expired`)
+
+Required secrets (redeploy `createCheckoutSession`, `createFallbackFigurineCheckoutSession`, `stripeWebhook`, and `adminRefundJob` after rotating any Stripe secret):
+
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
-
-Webhook events to handle first:
-
-- `checkout.session.completed`
-- `payment_intent.payment_failed`
-- `checkout.session.expired`
+- `STRIPE_FIGURINE_PAINTED_PRICE_ID`
+- `STRIPE_FIGURINE_UNPAINTED_PRICE_ID`
 
 ## Cloudflare
 

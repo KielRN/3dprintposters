@@ -92,7 +92,7 @@ npm run graphify:update:global  # also merge this repo into the user-level globa
 - Web app: `apps/web`, Next.js PWA.
 - Current web deployment candidate: Railway standalone service at `https://3dprintposters-production.up.railway.app`, configured by root `railway.toml`. It is noindexed and connected to the dedicated `app-3dprintyou` Firebase project; it is not the branded public launch until remaining release gates are signed off.
 - Backend orchestration: `apps/functions`, Firebase Cloud Functions 2nd gen on Node.js 22.
-- Print-file generator: `services/print-file-generator`, FastAPI service intended for Cloud Run.
+- Print-file generator: `services/print-file-generator`, FastAPI service deployed privately on Cloud Run in `app-3dprintyou` (`us-central1`, `https://print-file-generator-afb3b4gh5a-uc.a.run.app`), called by Firebase Functions with GCE metadata OIDC tokens (`apps/functions/src/printFileGeneratorClient.ts`).
 - Dedicated Firebase/GCP project: `app-3dprintyou` ("3DPrintYou", migrated 2026-11-23 off the shared `gen-lang-client-0675309660` project).
 - Product domains: `3dprintyou.com` is the public coming-soon/customer-acquisition surface; the Railway-generated `3dprintposters-production.up.railway.app` hostname is the temporary full-app candidate; `3dprintposters.com` remains available for the parked poster-relief line.
 
@@ -197,8 +197,11 @@ VERTEX_LOCATION=us-central1
 VERTEX_GCS_BUCKET=...
 VERTEX_IMAGE_MODEL=gemini-3-pro-image
 VERTEX_MAX_SOURCE_IMAGE_BYTES=8388608
+STRIPE_FIGURINE_PAINTED_PRICE_ID=...
+STRIPE_FIGURINE_UNPAINTED_PRICE_ID=...
 STRIPE_POSTER_PRICE_ID=...
 ADMIN_SUPPORT_ALLOWLIST=...
+OPERATOR_ALLOWLIST=...
 ```
 
 Provider credentials also live in ignored `apps/functions/.secret.local` for emulator runs and Firebase Functions secrets for deployed runtimes:
@@ -212,6 +215,17 @@ GHL_API_TOKEN=...
 ```
 
 `GHL_API_TOKEN` is the existing Texas AI Consulting GoHighLevel Private Integration token (the same one TxAI scripts use as `GHL_API_KEY`) used by the 3DPrintYou customer sync (`apps/functions/src/ghlSync.ts`, `ghlSyncFunctions.ts`). When it is empty, GHL sync tasks are marked `skipped` and nothing else is affected.
+
+### Stripe Live Mode & Launch Pricing
+
+As of 2026-12-22, Stripe is **LIVE** (`sk_live_*`) in deployed `app-3dprintyou` Secret Manager, ignored local `.env`, and ignored `apps/functions/.secret.local` (the historical `sk_test_*` entries remain commented out in local `.env`):
+
+- **Do not create accidental live charges** or switch production secrets back to test mode without explicit owner direction. For dev/test Print Console order testing without real payments, use `$seed-dev-paid-order` (`npm run dev:seed-paid-order -- <jobId>`).
+- **Live figurine offers & pricing** (with explicit `$0.00 — Free launch shipping` on Stripe Checkout, while Page 4 `/jobs/[jobId]/home` keeps *"Final price at checkout."* with no dollar figures before the Stripe click):
+  - `painted` (*Painted & finished*): **`$129.00`** launch discount (reg. `$149`) — `prod_VrEIgnrApB8NW9` / `price_1UpVpmJMSxLnpBGhxSeub2cL` (`STRIPE_FIGURINE_PAINTED_PRICE_ID`).
+  - `unpainted` (*4-color printed, unpainted* — four-color studio 3D print, not bare gray resin): **`$59.00`** launch discount (reg. `$99`) — `prod_VrEIqETdJOu0rW` / `price_1UpVpmJMSxLnpBGhQ6tdeUi3` (`STRIPE_FIGURINE_UNPAINTED_PRICE_ID`).
+- **Live webhook:** `we_1UpVr0JMSxLnpBGhJIV80Evz` → `https://stripewebhook-afb3b4gh5a-uc.a.run.app` (`checkout.session.completed`, `checkout.session.expired`).
+- **Provisioning helper:** use `npm run stripe:setup-live:dry-run` / `npm run stripe:setup-live` (`scripts/stripe/setup-live-stripe.mjs`) when auditing or updating live figurine Stripe products, prices, webhook, and Secret Manager bindings. Whenever `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, or price ID secrets change in Secret Manager, redeploy all four Stripe-bound Functions (`createCheckoutSession`, `createFallbackFigurineCheckoutSession`, `stripeWebhook`, `adminRefundJob`).
 
 Required print-file generator values belong in the print-file generator process environment or local root `.env`:
 
