@@ -27,6 +27,7 @@ import {
   registerProviderFiles,
 } from "./manufacturingArtifacts.js";
 import { advanceFigurineColorPrint } from "./figurineColorPrint.js";
+import { printFileGeneratorHeaders } from "./printFileGeneratorClient.js";
 
 const jobId = z.string().regex(/^[a-zA-Z0-9_-]{8,80}$/);
 const options = {
@@ -381,7 +382,7 @@ export const replaceManufacturingFile = onCall(
         `${service}/v1/figurine/normalize-color-print`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: await printFileGeneratorHeaders(service),
           signal: AbortSignal.timeout(480_000),
           body: JSON.stringify({
             job_id: data.jobId,

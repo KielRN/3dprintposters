@@ -10,6 +10,7 @@ import {
 } from "./aiProvider.js";
 import { buildMeshyOpenApiUrl } from "./meshyFigurineProvider.js";
 import { deliveryCandidate, type ReviewFile } from "./figurineRelease.js";
+import { printFileGeneratorHeaders } from "./printFileGeneratorClient.js";
 
 type JobScope = { uid: string; jobId: string };
 
@@ -712,11 +713,15 @@ const productionAdapter = createFigurineColorPrintAdapter({
   },
   normalize: async (request) => {
     const bucketName = requiredEnv("APP_STORAGE_BUCKET");
+    const serviceUrl = requiredEnv("PRINT_FILE_GENERATOR_URL").replace(
+      /\/$/,
+      "",
+    );
     const response = await fetch(
-      `${requiredEnv("PRINT_FILE_GENERATOR_URL").replace(/\/$/, "")}/v1/figurine/normalize-color-print`,
+      `${serviceUrl}/v1/figurine/normalize-color-print`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await printFileGeneratorHeaders(serviceUrl),
         signal: AbortSignal.timeout(480_000),
         body: JSON.stringify({
           ...request,

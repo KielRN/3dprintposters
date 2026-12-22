@@ -185,9 +185,11 @@ Release gates before branded public traffic:
 
 ## Cloud Run 3D Conversion Service
 
-Build and deploy `services/print-file-generator` with `gcloud` after the print file generation workflow is implemented. The older `services/stl-converter` scaffold should be treated as a temporary STL-only compatibility boundary.
+`services/print-file-generator` is deployed on Cloud Run in `app-3dprintyou` (`us-central1`, `https://print-file-generator-afb3b4gh5a-uc.a.run.app`, `2Gi` memory, `2` vCPU, `600s` timeout) as a private service (`--no-allow-unauthenticated`).
 
-The service should be private at first. Firebase Functions can call it with service-to-service auth.
+- `roles/run.invoker` is granted to `serviceAccount:1018787327406-compute@developer.gserviceaccount.com`.
+- Firebase Functions secret `PRINT_FILE_GENERATOR_URL` points to that Cloud Run origin, and `apps/functions/src/printFileGeneratorClient.ts` attaches a GCE metadata OIDC identity token (`Authorization: Bearer ...`) whenever deployed Functions call an `https://` generator URL.
+- Note: Google Front End intercepts external `/healthz` requests with a GFE 404 on `*.run.app`; verify authenticated external reachability against `/openapi.json` or `/v1/...` routes.
 
 ## Stripe
 

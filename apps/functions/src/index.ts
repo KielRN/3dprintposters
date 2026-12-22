@@ -19,6 +19,7 @@ import Stripe from "stripe";
 import { z } from "zod";
 
 import { createPosterAiProvider } from "./aiProvider.js";
+import { printFileGeneratorHeaders } from "./printFileGeneratorClient.js";
 import {
   figurinePreviewWarningsForWorkflow,
   isFigurineStyle,
@@ -696,9 +697,7 @@ async function generatePrintFilesForApprovedJob(input: {
 
   const response = await fetch(`${serviceUrl}/v1/generate`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: await printFileGeneratorHeaders(serviceUrl),
     signal: AbortSignal.timeout(printFileGeneratorFetchTimeoutMs),
     body: JSON.stringify({
       job_id: input.jobId,
@@ -2320,9 +2319,7 @@ async function generateFigurineNamedBaseForJob(input: {
 
   const response = await fetch(`${serviceUrl}/v1/figurine/named-base`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: await printFileGeneratorHeaders(serviceUrl),
     signal: AbortSignal.timeout(printFileGeneratorFetchTimeoutMs),
     body: JSON.stringify({
       job_id: input.jobId,
@@ -3275,9 +3272,7 @@ async function generateFigurineAssemblyForJob(input: {
 
   const response = await fetch(`${serviceUrl}/v1/figurine/assemble`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: await printFileGeneratorHeaders(serviceUrl),
     signal: AbortSignal.timeout(printFileGeneratorFetchTimeoutMs),
     body: JSON.stringify({
       job_id: input.jobId,
