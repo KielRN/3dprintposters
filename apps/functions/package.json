@@ -28,6 +28,8 @@
     "seed:superhero-female-workflow:dry-run": "node scripts/seed-superhero-female-workflow.mjs --dry-run",
     "seed:chibi-photo-workflows": "node scripts/seed-chibi-photo-workflows.mjs",
     "seed:chibi-photo-workflows:dry-run": "node scripts/seed-chibi-photo-workflows.mjs --dry-run",
+    "seed:chibi-launch-visibility": "node scripts/seed-chibi-launch-visibility.mjs",
+    "seed:chibi-launch-visibility:dry-run": "node scripts/seed-chibi-launch-visibility.mjs --dry-run",
     "repair:stale-generation-jobs": "node scripts/repair-stale-generation-jobs.mjs"
   },
   "engines": {

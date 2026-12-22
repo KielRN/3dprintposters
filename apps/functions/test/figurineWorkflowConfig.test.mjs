@@ -90,18 +90,21 @@ test("workflow config drops invalid reference image paths and MIME types", () =>
   );
 });
 
-test("default workflow config exposes only the approved public styles", () => {
+test("default workflow config exposes only the approved Chibi public styles", () => {
   const config = normalizeFigurineWorkflowConfig({});
   const visibleIds = visibleWorkflowStyles(config).map((style) => style.id);
 
   assert.deepEqual(visibleIds, [
-    "creative_lab_figure",
     "chibi_figure",
     "chibi_female",
-    "heroic_fantasy_male",
-    "heroic_fantasy_female",
+    "chibi_photo_male",
+    "chibi_photo_female",
   ]);
-  assert.equal(config.visibleStyleCount, 5);
+  assert.equal(config.visibleStyleCount, 4);
+  assert.equal(
+    config.styles.find((style) => style.id === "creative_lab_figure")?.enabled,
+    false,
+  );
   assert.equal(
     config.styles.find((style) => style.id === "chibi_female")
       ?.generationWorkflow,
@@ -140,9 +143,23 @@ test("default workflow config exposes only the approved public styles", () => {
     /Do not add a base, pedestal/,
   );
   assert.equal(
+    config.styles.find((style) => style.id === "chibi_photo_male")
+      ?.proofRendering,
+    "realistic_person",
+  );
+  assert.equal(
+    config.styles.find((style) => style.id === "chibi_photo_female")
+      ?.proofRendering,
+    "realistic_person",
+  );
+  assert.equal(
     config.styles.find((style) => style.id === "heroic_fantasy_male")
       ?.generationWorkflow,
     "direct_multi_image_to_3d",
+  );
+  assert.equal(
+    config.styles.find((style) => style.id === "heroic_fantasy_male")?.enabled,
+    false,
   );
   assert.equal(
     config.styles.find((style) => style.id === "heroic_fantasy_female")
@@ -153,6 +170,11 @@ test("default workflow config exposes only the approved public styles", () => {
     config.styles.find((style) => style.id === "heroic_fantasy_female")
       ?.proofMode,
     "template_face_swap",
+  );
+  assert.equal(
+    config.styles.find((style) => style.id === "heroic_fantasy_female")
+      ?.enabled,
+    false,
   );
   assert.equal(
     config.styles.find((style) => style.id === "emoji_avatar")?.enabled,
@@ -189,16 +211,19 @@ test("saved configs that predate the chibi approval get it back and visible", ()
   assert.equal(config.styles[2].id, "chibi_female");
   assert.equal(config.styles[3].id, "heroic_fantasy_male");
   assert.equal(config.styles[4].id, "heroic_fantasy_female");
-  assert.equal(config.visibleStyleCount, 5);
+  assert.equal(config.visibleStyleCount, 3);
   assert.deepEqual(
     visibleWorkflowStyles(config).map((style) => style.id),
-    [
-      "creative_lab_figure",
-      "chibi_figure",
-      "chibi_female",
-      "heroic_fantasy_male",
-      "heroic_fantasy_female",
-    ],
+    ["creative_lab_figure", "chibi_figure", "chibi_female"],
+  );
+  assert.equal(
+    config.styles.find((style) => style.id === "heroic_fantasy_male")?.enabled,
+    false,
+  );
+  assert.equal(
+    config.styles.find((style) => style.id === "heroic_fantasy_female")
+      ?.enabled,
+    false,
   );
   assert.equal(
     config.styles.find((style) => style.id === "emoji_avatar")?.enabled,
@@ -242,15 +267,9 @@ test("legacy configs with chibi buried outside the visible window move it into v
 
   assert.deepEqual(
     visibleWorkflowStyles(config).map((style) => style.id),
-    [
-      "creative_lab_figure",
-      "chibi_figure",
-      "chibi_female",
-      "heroic_fantasy_male",
-      "heroic_fantasy_female",
-    ],
+    ["creative_lab_figure", "chibi_figure", "chibi_female"],
   );
-  assert.equal(config.visibleStyleCount, 5);
+  assert.equal(config.visibleStyleCount, 3);
   assert.equal(config.styles.length, 8);
   assert.deepEqual(
     config.styles.map((style) => [style.id, style.enabled]),
@@ -258,8 +277,8 @@ test("legacy configs with chibi buried outside the visible window move it into v
       ["creative_lab_figure", true],
       ["chibi_figure", true],
       ["chibi_female", true],
-      ["heroic_fantasy_male", true],
-      ["heroic_fantasy_female", true],
+      ["heroic_fantasy_male", false],
+      ["heroic_fantasy_female", false],
       ["emoji_avatar", false],
       ["bobblehead", false],
       ["cartoon_figure", false],
@@ -285,19 +304,14 @@ test("an admin-disabled chibi style stays disabled and hidden", () => {
     ],
   });
 
-  assert.equal(config.visibleStyleCount, 4);
+  assert.equal(config.visibleStyleCount, 2);
   assert.equal(
     config.styles.find((style) => style.id === "chibi_figure")?.enabled,
     false,
   );
   assert.deepEqual(
     visibleWorkflowStyles(config).map((style) => style.id),
-    [
-      "creative_lab_figure",
-      "chibi_female",
-      "heroic_fantasy_male",
-      "heroic_fantasy_female",
-    ],
+    ["creative_lab_figure", "chibi_female"],
   );
 });
 
@@ -326,19 +340,14 @@ test("an admin-disabled heroic style stays disabled and hidden", () => {
     ],
   });
 
-  assert.equal(config.visibleStyleCount, 4);
+  assert.equal(config.visibleStyleCount, 3);
   assert.equal(
     config.styles.find((style) => style.id === "heroic_fantasy_male")?.enabled,
     false,
   );
   assert.deepEqual(
     visibleWorkflowStyles(config).map((style) => style.id),
-    [
-      "creative_lab_figure",
-      "chibi_figure",
-      "chibi_female",
-      "heroic_fantasy_female",
-    ],
+    ["creative_lab_figure", "chibi_figure", "chibi_female"],
   );
 });
 
@@ -423,19 +432,14 @@ test("an admin-disabled chibi female style stays disabled and hidden", () => {
     ],
   });
 
-  assert.equal(config.visibleStyleCount, 4);
+  assert.equal(config.visibleStyleCount, 3);
   assert.equal(
     config.styles.find((style) => style.id === "chibi_female")?.enabled,
     false,
   );
   assert.deepEqual(
     visibleWorkflowStyles(config).map((style) => style.id),
-    [
-      "creative_lab_figure",
-      "chibi_figure",
-      "heroic_fantasy_male",
-      "heroic_fantasy_female",
-    ],
+    ["creative_lab_figure", "chibi_figure", "heroic_fantasy_male"],
   );
 });
 

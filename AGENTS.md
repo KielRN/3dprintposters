@@ -125,6 +125,8 @@ The old image-to-3D rejection applies only to poster relief. Full 3D reconstruct
 
 ## Standard Figurine Experiment Protocol
 
+After each figurine model comparison, update the [figurine model scorecard](research/FIGURINE_PROVIDER_RESEARCH.md#figurine-model-scorecard) with the exact version or alias, task, evidence and grade. Keep vendor benchmarks separate from project results.
+
 Use one runner for future Meshy figurine experiments:
 
 ```powershell

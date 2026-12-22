@@ -2,6 +2,14 @@
 
 All notable project changes will be documented in this file.
 
+## [Unreleased] - 2026-12-22
+
+- Hid `Super Hero Figure - Male` (`creative_lab_figure`), `Super Hero Figure - Female` (`super_hero_figure_female`), `Heroic fantasy male` (`heroic_fantasy_male`), and `Heroic fantasy female` (`heroic_fantasy_female`) from public customer surfaces without deleting them. Updated `adminConfig/figurineWorkflow` in `app-3dprintyou` via `seed:chibi-launch-visibility` (`visibleStyleCount: 4`), aligned mirrored Functions/Web workflow defaults to the four Chibi launch styles, hid the four non-Chibi cards on the `/` landing gallery, balanced the `/start` grid for four styles, and bumped the client storyfront workflow config cache key to `v2`.
+
+## [Unreleased] - 2026-12-20
+
+- Consolidated figurine tests and physical sample feedback in the [model scorecard](research/FIGURINE_PROVIDER_RESEARCH.md#figurine-model-scorecard). Added retrospective grades and listed Seed3D 3.0 and other untested versions separately.
+
 ## [Unreleased] - 2026-11-27
 
 - Implemented the 152 mm body-plus-base supplier workflow: immutable per-file reviews and corrections, required texture/image dependencies, server-measured supplier GLB dimensions, and separate resin/U1 packages. Bundle creation, single-use downloads and production start recheck the current approved revision; accepting a figurine no longer builds a ZIP containing alternative originals.

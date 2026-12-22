@@ -4,7 +4,7 @@ import {
 } from "./figurineWorkflowConfig";
 
 export const storyfrontWorkflowConfigCacheKey =
-  "storyfront-workflow-config-v1";
+  "storyfront-workflow-config-v2";
 
 export function readCachedStoryfrontWorkflowConfig(): FigurineWorkflowConfig | null {
   if (typeof window === "undefined") {

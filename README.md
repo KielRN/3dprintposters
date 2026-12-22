@@ -222,7 +222,7 @@ Start with these files when you feel lost:
 - `docs/SNAPMAKER_U1_OPERATIONS.md`: local printer connection, slicer recovery, tool mapping, and authorized plate workflow
 - `research/FIGURINE_FULFILLMENT_SUPPLY_CHAIN.md`: suppliers, multicolor experiments, and physical fulfillment validation
 - `docs/PRINT_FILE_GENERATION_WORKFLOW.md`: current print-file generator contract and product direction
-- `research/FIGURINE_PROVIDER_RESEARCH.md`: current PrintU/Meshy pivot and provider research
+- [Figurine model scorecard](research/FIGURINE_PROVIDER_RESEARCH.md#figurine-model-scorecard) tracks tested versions, grades, print evidence and candidates alongside provider research.
 - `research/HEIGHTMAP_AND_3D_WORKFLOW_RESEARCH.md`: historical AI depth and image-to-3D research behind the relief plan
 
 ## Figurine Direction

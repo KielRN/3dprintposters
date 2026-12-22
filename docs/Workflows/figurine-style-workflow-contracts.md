@@ -1,12 +1,12 @@
 # Figurine Style Workflow Contracts
 
-Status: current runtime/admin contract plus final launch scope as of 2026-08-26.
+Status: current runtime/admin contract aligned with Chibi-only launch visibility as of 2026-12-22.
 
 This document is the compact source of truth for public/admin figurine style behavior. It replaces the former per-style workflow pages, which duplicated fast-moving state and had drifted from the funded-build and storyfront flows.
 
 ## Evidence Anchors
 
-- Runtime admin config checked on 2026-07-12: `adminConfig/figurineWorkflow` in Firebase project `gen-lang-client-0675309660`.
+- Runtime admin config updated and verified on 2026-12-22: `adminConfig/figurineWorkflow` in Firebase project `app-3dprintyou` (`visibleStyleCount: 4`, Chibi-only public; Super Hero and Heroic fantasy styles preserved as disabled).
 - Backend config/defaults/normalizers: `apps/functions/src/figurineWorkflowConfig.ts`.
 - Web config/defaults/normalizers: `apps/web/lib/figurineWorkflowConfig.ts`.
 - Job creation and approval: `apps/functions/src/index.ts`, callables `createGenerationJob` and `approveGeneratedImage`.
@@ -16,21 +16,21 @@ This document is the compact source of truth for public/admin figurine style beh
 
 ## Current Runtime Style Matrix
 
-The saved admin config last checked on 2026-07-12 had `proofGenerationCount: 4` and `visibleStyleCount: 8`. That runtime snapshot exposed eight storyfront styles, but the final 2026-08-26 launch decision approves only the four Chibi styles. Runtime config/defaults must be aligned to the **Launch: Yes** rows before public launch.
+The saved admin config updated on 2026-12-22 has `proofGenerationCount: 4` and `visibleStyleCount: 4`, exposing only the four approved Chibi launch styles publicly. Super Hero (`creative_lab_figure`, `super_hero_figure_female`) and Heroic fantasy (`heroic_fantasy_male`, `heroic_fantasy_female`) remain saved in Firestore and checked-in defaults with `enabled: false` so admins can inspect or re-enable them later without deleting prompts, providers, or reference images.
 
-| Style ID | Public label | Runtime enabled (last checked) | Launch | Proof mode | Proof rendering | 3D workflow | Runtime provider/model | Enabled references | Customer-reviewed concept |
+| Style ID | Public label | Runtime enabled (2026-12-22) | Launch | Proof mode | Proof rendering | 3D workflow | Runtime provider/model | Enabled references | Customer-reviewed concept |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `creative_lab_figure` | Super Hero Figure - Male | Yes | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `hitem3dv2.1` | 1 | Vertex swapped template image |
-| `super_hero_figure_female` | Super Hero Figure - Female | Yes | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `hitem3dv2.1` | 1 | Vertex swapped template image |
+| `creative_lab_figure` | Super Hero Figure - Male | No | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `hitem3dv2.1` | 1 | Vertex swapped template image |
+| `super_hero_figure_female` | Super Hero Figure - Female | No | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `hitem3dv2.1` | 1 | Vertex swapped template image |
 | `chibi_figure` | Chibi heroic fantasy male | Yes | **Yes** | `template_face_swap` | None | `creative_lab_figure` | Meshy Creative Lab | 1 | Meshy prototype concept |
 | `chibi_female` | Chibi heroic fantasy female | Yes | **Yes** | `template_face_swap` | None | `creative_lab_figure` | Meshy Creative Lab | 1 | Meshy prototype concept |
 | `chibi_photo_male` | Chibi male | Yes | **Yes** | `generated_options` | `realistic_person` | `creative_lab_figure` | Meshy Creative Lab | 0 | Meshy prototype concept |
 | `chibi_photo_female` | Chibi female | Yes | **Yes** | `generated_options` | `realistic_person` | `creative_lab_figure` | Meshy Creative Lab | 0 | Meshy prototype concept |
-| `heroic_fantasy_male` | Heroic fantasy male | Yes | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `hitem3dv2.1` | 1 | Vertex swapped template image |
-| `heroic_fantasy_female` | Heroic fantasy female | Yes | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `scene-portraitv2.1` | 1 | Vertex swapped template image |
+| `heroic_fantasy_male` | Heroic fantasy male | No | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `hitem3dv2.1` | 1 | Vertex swapped template image |
+| `heroic_fantasy_female` | Heroic fantasy female | No | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `scene-portraitv2.1` | 1 | Vertex swapped template image |
 | `emoji_avatar` | Emoji Avatar | No | **No** | `generated_options` | None | `creative_lab_figure` | Meshy Creative Lab if enabled | 0 | Vertex proof options unless changed |
 
-Checked-in defaults may differ from the saved admin config for load-bearing historical IDs. Treat the four **Launch: Yes** rows as product policy. Before launch, update the saved admin config and checked-in defaults/seeds so only those four styles are public; keep non-launch styles disabled or admin-only without deleting their historical IDs or provider implementation.
+Checked-in defaults and the live `adminConfig/figurineWorkflow` doc in `app-3dprintyou` now both expose only the four **Launch: Yes** Chibi rows publicly, while keeping non-launch styles disabled/admin-only without deleting their historical IDs, reference images, or provider implementation. Use `npm --workspace apps/functions run seed:chibi-launch-visibility:dry-run` / `seed:chibi-launch-visibility` to inspect or reapply Chibi-only public visibility.
 
 ## Launch Catalog Decision
 

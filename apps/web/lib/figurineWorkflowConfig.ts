@@ -171,7 +171,7 @@ const approvedHeroicFantasyMaleStyle: WorkflowStyleConfig = {
   provider: "hi3d",
   providerModel: "hitem3dv2.1",
   prompt: defaultTemplateFaceSwapPrompt,
-  enabled: true,
+  enabled: false,
   referenceImages: [],
 };
 
@@ -184,7 +184,7 @@ const approvedHeroicFantasyFemaleStyle: WorkflowStyleConfig = {
   provider: "hi3d",
   providerModel: "hitem3dv2.1",
   prompt: defaultTemplateFaceSwapPrompt,
-  enabled: true,
+  enabled: false,
   referenceImages: [],
 };
 
@@ -199,6 +199,32 @@ const approvedChibiFemaleStyle: WorkflowStyleConfig = {
   referenceImages: [],
 };
 
+const approvedChibiPhotoMaleStyle: WorkflowStyleConfig = {
+  id: "chibi_photo_male",
+  label: "Chibi male",
+  productType: "figurine",
+  proofMode: "generated_options",
+  proofRendering: "realistic_person",
+  generationWorkflow: "creative_lab_figure",
+  prompt:
+    "The subject is male; preserve his facial hair (beard, mustache, stubble, or clean-shaven) exactly as in the photo.",
+  enabled: true,
+  referenceImages: [],
+};
+
+const approvedChibiPhotoFemaleStyle: WorkflowStyleConfig = {
+  id: "chibi_photo_female",
+  label: "Chibi female",
+  productType: "figurine",
+  proofMode: "generated_options",
+  proofRendering: "realistic_person",
+  generationWorkflow: "creative_lab_figure",
+  prompt:
+    "The subject is female; preserve her hairstyle and hair length exactly as in the photo.",
+  enabled: true,
+  referenceImages: [],
+};
+
 export const defaultFigurineWorkflowConfig: FigurineWorkflowConfig = {
   proofGenerationCount: 4,
   baseProofPrompt: [
@@ -206,7 +232,7 @@ export const defaultFigurineWorkflowConfig: FigurineWorkflowConfig = {
     "Use the uploaded photo as the identity and outfit reference. Preserve recognizable facial likeness, broad head shape, glasses or facial hair if present, and the main clothing color impression.",
     "The result should feel like a product-ready figurine proof that can guide a later 3D model generation step.",
   ].join("\n"),
-  visibleStyleCount: 5,
+  visibleStyleCount: 4,
   styles: [
     {
       id: "creative_lab_figure",
@@ -216,11 +242,13 @@ export const defaultFigurineWorkflowConfig: FigurineWorkflowConfig = {
       generationWorkflow: "creative_lab_figure",
       prompt:
         "Smooth chibi or emoji/avatar vinyl toy character, simplified expressive face, friendly proportions, clean silhouette, and broad color regions.",
-      enabled: true,
+      enabled: false,
       referenceImages: [],
     },
     approvedChibiStyle,
     approvedChibiFemaleStyle,
+    approvedChibiPhotoMaleStyle,
+    approvedChibiPhotoFemaleStyle,
     approvedHeroicFantasyMaleStyle,
     approvedHeroicFantasyFemaleStyle,
     {
@@ -596,10 +624,7 @@ function ensureApprovedHeroicFantasyMaleStyle(
     ].slice(0, 12);
     return {
       styles: withHeroic,
-      visibleStyleCount: Math.max(
-        visibleStyleCount,
-        Math.min(insertIndex + 1, withHeroic.length),
-      ),
+      visibleStyleCount,
     };
   }
 
@@ -669,10 +694,7 @@ function ensureApprovedHeroicFantasyFemaleStyle(
     ].slice(0, 12);
     return {
       styles: withHeroicFemale,
-      visibleStyleCount: Math.max(
-        visibleStyleCount,
-        Math.min(insertIndex + 1, withHeroicFemale.length),
-      ),
+      visibleStyleCount,
     };
   }
 

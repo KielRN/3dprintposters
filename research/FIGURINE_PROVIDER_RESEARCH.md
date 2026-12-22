@@ -1,7 +1,55 @@
 # Figurine Provider And PrintU Workflow Research
 
 Date: 2026-05-23
-Last updated: 2026-10-28
+Last updated: 2026-12-20
+
+## Figurine model scorecard
+
+**Meshy Creative Lab is the Chibi baseline.** The owner accepted a 100 mm four-color male print after color corrections. We still need to verify the same result at the 152 mm body target. Hi3D Portrait 2.1 led the direct face comparison. Direct styles remain outside the [Chibi launch catalog](../DECISIONS.md).
+
+Grades apply to the specific task and sample in each row. The letters below are a retrospective assessment from the recorded results, added on 2026-12-20. The original reviews were qualitative. **A** means the owner accepted the physical sample, **B** means useful results with corrections or physical validation still needed, and **C** means the result missed the stated goal. **Ungraded** means the test did not evaluate quality. An untested version has no grade.
+
+### Our tests
+
+| Model or workflow | Task and date | Grade | What we observed | Evidence |
+| --- | --- | --- | --- | --- |
+| Meshy Creative Lab + Cartoon | 100 mm male Chibi, Nov 2026 | **A** | The owner liked the finished print and support removal. We removed baked lighting before generation, remapped colors and corrected the eyes. | [exp-024 to 026, U1 test 2](FIGURINE_FULFILLMENT_SUPPLY_CHAIN.md#2026-11-24---first-physical-u1-four-color-test-started) |
+| Meshy Creative Lab + Cartoon | 75 mm female Chibi, Aug–Nov 2026 | **B** | The owner liked the colors, but the sword broke during support removal and the cape lacked blue. The print was too small. | [exp-021 and 022, U1 test 1](FIGURINE_FULFILLMENT_SUPPLY_CHAIN.md#2026-11-24---first-physical-u1-four-color-test-started) |
+| Meshy `latest` (documented as 7.1, version unpinned) | Chibi image-to-3D, Oct 28, 2026 | **B** | Removing five stray triangles left a watertight 150 mm model. Both exports sliced. No physical sample from this run. | [Blender integration test](#2026-10-28-evaluation-meshy-mcp-for-blender) |
+| Tripo 3.1 | Image-to-3D, Jul 8, 2026 | Ungraded | 3D AI Studio returned a valid GLB for 60 credits. No recorded likeness or print review. | [Provider test](#2026-07-08-update-hi3d-hitem3d-v21-replaces-meshy-for-direct-multi-image-to-3d), `3daistudio/spike-001` |
+| Hi3D / Hitem3D Portrait 2.1 | Heroic face likeness, Jul 2026 | **B** | Won the six-run face comparison. A later close crop preserved identity better but lost the legs. Combining that head with a full body required Blender. | [July tests](../CHANGELOG.md#unreleased---2026-07-08), `hi3d/face-diagnostic/NOTES.md` |
+| Hi3D / Hitem3D General 2.1 | Heroic face likeness, Jul 2026 | **C** | Produced a full figure, but the face looked generic on the full-body 4K input. Portrait was preferred. | [July tests](../CHANGELOG.md#unreleased---2026-07-08), `hi3d/face-diagnostic/NOTES.md` |
+| Meshy 6 direct | Faithful figure detail, Jul 2026 | **B** | Good detail with a single 2K front view. Repeat runs had similar polygon counts. The style fell short of the launch standard. | [exp-014, 018a/b and 019a](MESHY_SERVICE_IMPLEMENTATION_PLAN.md#experiments-011-019-style-cycle-direct-3d-modes-and-identity-bake-off-2026-07-03) |
+
+### Color and part processing
+
+These tests measure a separate step. A model can produce a good body yet lose eye detail during four-color conversion.
+
+| Tool | Task and date | Grade | Finding | Evidence |
+| --- | --- | --- | --- | --- |
+| Meshy Cartoon vs Realistic | Four-color conversion, Oct 2026 | **B** Cartoon, Realistic ungraded | Both produced painted 3MFs. Cartoon is our baseline for color boundaries. It simplified the eyes and dropped lip color. | [exp-022](FIGURINE_FULFILLMENT_SUPPLY_CHAIN.md#2026-10-21---snapmaker-u1-and-meshy-color-experiment) |
+| Hi3D Multicolor | Same female GLB, Oct 2026 | **C** | Improved mesh closure, but lost facial detail or left jagged eye edges compared with Cartoon. | [exp-023 and 023b](FIGURINE_FULFILLMENT_SUPPLY_CHAIN.md#2026-10-21---live-hi3d-multicolor-comparison) |
+| Meshy Auto Split on Meshy 6 | Reduce time and filament for a 152 mm cape figure, Nov 2026 | **C** | The upright split added 32.68 g and nearly three hours. No physical fit test. | [exp-027](FIGURINE_FULFILLMENT_SUPPLY_CHAIN.md#2026-11-26-cape-auto-split-experiment-exp-027) |
+
+### Versions without a recorded figurine test
+
+The two charts from [ByteDance's December 14 Seed3D 3.0 release](https://seed.bytedance.com/en/seed3d_3_0) report evaluator preference for Seed3D, counting half credit for ties. Texture generation and part decomposition measure different capabilities. Neither measures our printed likeness, durability or cost. Our Tripo 3.1 and Meshy `latest` runs above did not test PartGen.
+
+| Model | Our grade | Comparison to run |
+| --- | --- | --- |
+| ByteDance Seed3D 3.0 | — | First candidate. Compare the same Chibi concept with our Meshy baseline. Check face, sword and cape before testing part separation. |
+| Hitem 3.0 / Hi3D v3.0 (chart labels) | — | Repeat the 2.1 face test with the full figure in frame. Record the exact endpoint and preset. |
+| Meshy 7.5 | — | Compare texture and eye detail with the October Blender result. |
+| Tripo 3.5 | — | Compare with the saved 3.1 GLB using the same input. |
+| Rodin 2.5 | — | Review body detail and cape separation independently. |
+| Hunyuan3D v3.6 | — | Compare texture fidelity on the Chibi face and costume. |
+| Hunyuan3D v3.1 | — | Check part separation and reassembly on the cape. |
+
+### Recording a result
+
+Use one row per version, task and materially different outcome. Record the date, exact model or alias, input and experiment ID, grade, reason and evidence. Local evidence paths above are relative to `.tmp/experiments/`. Keep the result in this file even if a provider download expires.
+
+For head-to-head tests, reuse the same approved body-only concept, views, scale and slicer profile. Record likeness, geometry, color detail, cleanup minutes, generation time, credits and physical defects when available. Distinguish a generated file, a successful slice and an inspected print. Preserve the owner's verdict separately from inferred grades. See [provider evaluation criteria](#provider-evaluation-criteria).
 
 ## 2026-10-28 Evaluation: Meshy MCP For Blender
 

@@ -1,0 +1,127 @@
+import { initializeApp } from "firebase-admin/app";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
+
+// Sets public visibility in adminConfig/figurineWorkflow to the four approved
+// Chibi launch styles while preserving all other styles (Super Hero, Heroic
+// fantasy, Emoji, etc.) intact as disabled/hidden so admins can keep or
+// re-enable them later without losing prompts, providers, or reference images.
+
+const publicLaunchStyleIds = new Set([
+  "chibi_figure",
+  "chibi_female",
+  "chibi_photo_male",
+  "chibi_photo_female",
+]);
+
+function hasFlag(name) {
+  return process.argv.includes(name);
+}
+
+function applyVisibility(config) {
+  const styles = Array.isArray(config.styles) ? config.styles : [];
+  if (styles.length === 0) {
+    throw new Error(
+      "adminConfig/figurineWorkflow has no styles; refusing to overwrite an empty config.",
+    );
+  }
+
+  const nextStyles = styles.map((style) => ({
+    ...style,
+    enabled: publicLaunchStyleIds.has(style?.id),
+  }));
+
+  const publicCount = nextStyles.filter((style) => style.enabled).length;
+  if (publicCount === 0) {
+    throw new Error(
+      "None of the Chibi launch style IDs were found in adminConfig/figurineWorkflow.",
+    );
+  }
+
+  return {
+    ...config,
+    visibleStyleCount: publicCount,
+    styles: nextStyles,
+  };
+}
+
+async function main() {
+  const dryRun = hasFlag("--dry-run");
+  const projectId = process.env.GCLOUD_PROJECT ?? "app-3dprintyou";
+
+  initializeApp({ projectId });
+
+  const db = getFirestore();
+  const docRef = db.collection("adminConfig").doc("figurineWorkflow");
+  const snapshot = await docRef.get();
+  if (!snapshot.exists) {
+    throw new Error(
+      `adminConfig/figurineWorkflow does not exist in project ${projectId}.`,
+    );
+  }
+
+  const currentConfig = snapshot.data() ?? {};
+  const nextConfig = applyVisibility(currentConfig);
+
+  console.log(
+    JSON.stringify(
+      {
+        dryRun,
+        projectId,
+        previousVisibleStyleCount: currentConfig.visibleStyleCount ?? null,
+        visibleStyleCount: nextConfig.visibleStyleCount,
+        styles: nextConfig.styles.map((style) => ({
+          id: style.id,
+          label: style.label,
+          previousEnabled:
+            currentConfig.styles?.find((item) => item?.id === style.id)
+              ?.enabled ?? null,
+          enabled: style.enabled,
+          referenceImageCount: Array.isArray(style.referenceImages)
+            ? style.referenceImages.length
+            : 0,
+        })),
+      },
+      null,
+      2,
+    ),
+  );
+
+  if (dryRun) {
+    console.log("Dry run only. Re-run without --dry-run to save.");
+    return;
+  }
+
+  await docRef.set(
+    {
+      ...nextConfig,
+      updatedAt: FieldValue.serverTimestamp(),
+      updatedByUid: "seed-chibi-launch-visibility",
+    },
+    { merge: true },
+  );
+
+  const verified = await docRef.get();
+  const verifiedData = verified.data() ?? {};
+  console.log(
+    JSON.stringify(
+      {
+        saved: true,
+        projectId,
+        verifiedVisibleStyleCount: verifiedData.visibleStyleCount,
+        verifiedPublicStyles: (verifiedData.styles ?? [])
+          .filter((style) => style.enabled)
+          .map((style) => ({ id: style.id, label: style.label })),
+        verifiedHiddenStyles: (verifiedData.styles ?? [])
+          .filter((style) => !style.enabled)
+          .map((style) => ({ id: style.id, label: style.label })),
+      },
+      null,
+      2,
+    ),
+  );
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+});
