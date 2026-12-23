@@ -90,11 +90,11 @@ npm run graphify:update:global  # also merge this repo into the user-level globa
 ## Project Shape
 
 - Web app: `apps/web`, Next.js PWA.
-- Current web deployment candidate: Railway standalone service at `https://3dprintposters-production.up.railway.app`, configured by root `railway.toml`. It is noindexed and connected to the dedicated `app-3dprintyou` Firebase project; it is not the branded public launch until remaining release gates are signed off.
+- Current live web deployment: Railway standalone service (`3dprintposters`) serving the live public domain **`https://3dprintyou.com`** (cut over 2026-12-23, Cloudflare proxied CNAME `p0o0ambd.up.railway.app`), configured by root `railway.toml` and connected to the dedicated `app-3dprintyou` Firebase project. Public pages (`/`, `/start`, `/contact`, `/privacy-policy`, `/terms-and-conditions`) are SEO-indexable on `3dprintyou.com`, while private app routes (`/admin`, `/operator`, `/jobs`, `/orders`, `/api`, `/unsubscribe`) and the raw `3dprintposters-production.up.railway.app` host send `X-Robots-Tag: noindex, nofollow, noarchive`.
 - Backend orchestration: `apps/functions`, Firebase Cloud Functions 2nd gen on Node.js 22.
 - Print-file generator: `services/print-file-generator`, FastAPI service deployed privately on Cloud Run in `app-3dprintyou` (`us-central1`, `https://print-file-generator-afb3b4gh5a-uc.a.run.app`), called by Firebase Functions with GCE metadata OIDC tokens (`apps/functions/src/printFileGeneratorClient.ts`).
 - Dedicated Firebase/GCP project: `app-3dprintyou` ("3DPrintYou", migrated 2026-11-23 off the shared `gen-lang-client-0675309660` project).
-- Product domains: `3dprintyou.com` is the public coming-soon/customer-acquisition surface; the Railway-generated `3dprintposters-production.up.railway.app` hostname is the temporary full-app candidate; `3dprintposters.com` remains available for the parked poster-relief line.
+- Product domains: **`https://3dprintyou.com`** is the live public ordering & marketing domain (`www.3dprintyou.com` 301-redirects to `https://3dprintyou.com/`); `api.3dprintyou.com` is the Cloudflare Worker custom domain for Meshy webhooks; `3dprintposters-production.up.railway.app` remains the noindexed raw Railway service domain; `3dprintposters.com` remains available for the parked poster-relief line.
 
 ## Dedicated Firebase Project (`app-3dprintyou`)
 

@@ -2,6 +2,10 @@
 
 All notable project changes will be documented in this file.
 
+## [Unreleased] - 2026-12-23
+
+- Cut **`https://3dprintyou.com`** over from the standalone coming-soon site to this live ordering product app (`3dprintposters` service in Railway project `joyful-hope`, Cloudflare proxied apex CNAME `p0o0ambd.up.railway.app`, TLS `CERTIFICATE_STATUS_TYPE_VALID`). Ported `/privacy-policy`, `/terms-and-conditions`, `/contact` (GHL form `JtOvAiX4th5XmUBlSKPg` + hero video), `/unsubscribe` (GHL form `EYoKQV0jzJZGZHkFNqaN`), `/robots.txt`, `/sitemap.xml`, and `/privacy` / `/terms` permanent redirects into `apps/web`; enabled SEO indexing on public `3dprintyou.com` pages while preserving `X-Robots-Tag: noindex, nofollow, noarchive` on private app routes (`/admin`, `/operator`, `/jobs`, `/orders`, `/api`, `/unsubscribe`) and on the raw `3dprintposters-production.up.railway.app` host; updated `PUBLIC_APP_URL` in Secret Manager to `https://3dprintyou.com` and redeployed `createCheckoutSession`, `createFallbackFigurineCheckoutSession`, and `processGhlSyncTask`.
+
 ## [Unreleased] - 2026-12-22
 
 - Cut Stripe over from TEST to LIVE mode on `app-3dprintyou`: activated Live keys in ignored local `.env` / `apps/functions/.secret.local`, created Live Stripe products and launch prices (`price_1UpVpmJMSxLnpBGhxSeub2cL` at **$129.00** for *Painted & finished*, `price_1UpVpmJMSxLnpBGhQ6tdeUi3` at **$59.00** for *4-color printed, unpainted*), registered Live webhook `we_1UpVr0JMSxLnpBGhJIV80Evz` on `https://stripewebhook-afb3b4gh5a-uc.a.run.app` (`checkout.session.completed`, `checkout.session.expired`), rotated `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_FIGURINE_PAINTED_PRICE_ID`, and `STRIPE_FIGURINE_UNPAINTED_PRICE_ID` into Secret Manager, and redeployed `createCheckoutSession`, `createFallbackFigurineCheckoutSession`, `stripeWebhook`, and `adminRefundJob`.

@@ -148,38 +148,15 @@ Verification status on 2026-04-26:
 
 ## Web Hosting
 
-Current public SEO launch, verified 2026-07-05:
+Current live public deployment, cut over and verified 2026-12-23:
 
-- `https://3dprintyou.com` is live as a standalone static coming-soon site deployed from `E:\PROJECTS\3DPrintyou` / `KielRN/3dprintyou` to Railway.
-- The standalone repo intentionally has no Firebase, Functions, upload flow, admin/operator/job routes, Stripe, Meshy calls, API routes, service worker, or print-file generation.
-- Railway builds with `npm run build`, starts with `npm start -- -p $PORT`, and uses `/` as the healthcheck path.
-- Cloudflare apex DNS is proxied to Railway with `3dprintyou.com` CNAME -> `nr47nw9p.up.railway.app`; Railway verification TXT is present.
-- `https://3dprintyou.com/`, `/robots.txt`, and `/sitemap.xml` returned successful responses on 2026-07-05.
-- `www.3dprintyou.com` has a proxied CNAME to `3dprintyou.com`, but `https://www.3dprintyou.com` returned `404` on 2026-07-05. Finish the Railway `www` custom domain or create a Cloudflare redirect to the apex before treating `www` as live.
-- Keep `api.3dprintyou.com` unchanged; it remains the Cloudflare Worker custom domain for the Meshy webhook receiver.
-
-Current full product-app candidate, verified 2026-07-13:
-
-- URL: `https://3dprintposters-production.up.railway.app`.
-- Railway placement: service `3dprintposters` in the same Railway project and `production` environment as the standalone `3dprintyou` coming-soon service. The services remain separate and deploy from separate GitHub repositories.
-- Source: `KielRN/3dprintposters`, branch `main`, repository root.
-- Delivery: pushes to `main` automatically trigger a Railway deployment for this service.
-- Build: Railpack runs root `npm run build`; the web workspace runs `next build` plus `apps/web/scripts/prepare-standalone.mjs` to copy `public/` and `.next/static/` into the traced standalone bundle.
-- Start: `HOSTNAME=0.0.0.0 npm start`; the root start script launches `apps/web/.next/standalone/apps/web/server.js` on Railway's injected `PORT`.
-- Healthcheck: `/api/health`, 120-second timeout. The route is dynamic, returns `{ "status": "ok" }`, and disables caching.
-- Indexing: `apps/web/next.config.ts` and app metadata send `noindex, nofollow, noarchive` for the temporary candidate.
-- Runtime boundary: the browser app runs on Railway; Firebase Cloud Functions 2nd gen, Auth, Firestore, Storage, callable checkout, webhooks, provider orchestration, and their secrets remain in Firebase/GCP.
-- Firebase integration: the Railway hostname is authorized in Firebase Auth and Storage CORS. Firebase Functions secret `PUBLIC_APP_URL` points checkout return navigation at the Railway origin; only `createCheckoutSession` needed redeployment for that change.
-
-The Railway environment label is not a production-readiness claim. This candidate still uses the shared dev Firebase project and must remain unadvertised/noindexed until the release gates below are complete.
-
-Release gates before branded public traffic:
-
-- Run a full browser flow on the Railway origin: account creation/sign-in, upload, proof generation/approval, page-4 scene/claim, checkout creation and cancel/success return, order display, and admin/operator visibility. Do not treat a healthcheck alone as product validation.
-- Create the dedicated production Firebase/GCP project and configure matching Auth, Firestore, Storage, rules, indexes, Functions, secrets, and public web values. Create a separate staging project only when the team needs a durable pre-production data/identity boundary.
-- Add production monitoring, provider-spend/abuse controls, policy gates, and fulfillment readiness before sending public traffic.
-- Choose whether the product app should use a branded subdomain such as `app.3dprintyou.com` or replace/redirect the apex after the coming-soon period. Preserve the noindex guard on a thin app subdomain until the SEO/canonical strategy intentionally changes.
-- Keep `api.3dprintyou.com` on the existing Cloudflare Worker webhook surface and keep `3dprintposters.com` available for the parked poster-relief line or redirect strategy.
+- **Canonical live URL:** `https://3dprintyou.com` (`https://www.3dprintyou.com` 301-redirects to `https://3dprintyou.com/` at Cloudflare).
+- **Railway placement:** service `3dprintposters` (`23c0578c-b0b2-46a6-9bc8-4bbc6b1440ee`) in project `joyful-hope` (`a8e3586c-88f5-4897-b282-ea77417f758f`), environment `production` (`68c1c8b9-5555-40b0-81fd-6e164da5c0df`). The former `3dprintyou` coming-soon service (`aba86002-f6b1-447e-b30e-fbb95da756e8`) no longer holds the `3dprintyou.com` custom domain.
+- **Cloudflare DNS (`3dprintyou.com` zone `2ee750c1c76f7e569184cbeacaa6787d`):** proxied apex CNAME `3dprintyou.com -> p0o0ambd.up.railway.app` (`CERTIFICATE_STATUS_TYPE_VALID`). Keep `api.3dprintyou.com` untouched on the Cloudflare Worker Meshy webhook receiver, and keep email records (`mail.3dprintyou.com`, `email.mail.3dprintyou.com`, `_dmarc`, MX, SPF, DKIM) untouched.
+- **Source & delivery:** `KielRN/3dprintposters`, branch `main`, repository root; pushes to `main` automatically trigger a Railway deployment.
+- **Build & start:** Railpack runs root `npm run build` (`next build` + `apps/web/scripts/prepare-standalone.mjs`); `HOSTNAME=0.0.0.0 npm start` runs `apps/web/.next/standalone/apps/web/server.js`; healthcheck `/api/health` (120s timeout).
+- **Indexing & SEO:** Public pages (`/`, `/start`, `/contact`, `/privacy-policy`, `/terms-and-conditions`) are indexable on `https://3dprintyou.com` with `/robots.txt` and `/sitemap.xml` (plus permanent redirects `/privacy -> /privacy-policy` and `/terms -> /terms-and-conditions`). Private/transactional routes (`/admin/*`, `/operator/*`, `/jobs/*`, `/orders/*`, `/api/*`, `/unsubscribe`) and the raw Railway hostname `3dprintposters-production.up.railway.app` send `X-Robots-Tag: noindex, nofollow, noarchive`.
+- **Firebase integration:** `3dprintyou.com` is authorized in Firebase Auth and Storage CORS on dedicated project `app-3dprintyou`. Firebase Functions secret `PUBLIC_APP_URL` is set to `https://3dprintyou.com` (bound by `createCheckoutSession`, `createFallbackFigurineCheckoutSession`, and `processGhlSyncTask`).
 
 `apps/web/apphosting.yaml` remains historical Firebase App Hosting configuration and is not the active Railway deployment manifest. `railway.toml` at the repository root is the current web-hosting source of truth.
 
