@@ -65,6 +65,10 @@ import {
   isCustomerDeletedJob,
 } from "./customerJobs.js";
 import {
+  evaluateCustomerConceptQuota,
+  FREE_CONCEPT_QUOTA_EXCEEDED_MESSAGE,
+} from "./customerConceptQuota.js";
+import {
   buildJobSheet,
   customerFieldsFromSession,
   operatorTabStages,
@@ -936,31 +940,13 @@ export const createGenerationJob = onCall(
     const styleReferenceImages =
       enabledWorkflowStyleReferenceImages(workflowStyle);
     const jobRef = db.collection("jobs").doc(parsed.data.jobId);
-    const existingJob = await jobRef.get();
-    if (existingJob.exists) {
-      const existingJobData = existingJob.data();
-      const isSameUpload =
-        existingJobData?.uid === account.uid &&
-        existingJobData.sourceImagePath === parsed.data.sourceImagePath &&
-        existingJobData.selectedStyle === workflowStyle.id &&
-        (existingJobData.productType ?? "poster") === productType;
-
-      if (isSameUpload) {
-        return {
-          jobId: jobRef.id,
-          status:
-            typeof existingJobData.status === "string"
-              ? existingJobData.status
-              : "unknown",
-          idempotent: true,
-        };
-      }
-
-      throw new HttpsError("already-exists", "A different job uses this id.");
-    }
+    const callerRoles = request.auth ? rolesFromAuth(request.auth) : null;
+    const isAdminOrOperator = Boolean(
+      callerRoles?.isAdmin || callerRoles?.isOperator,
+    );
 
     const generationStartedAtMs = Date.now();
-    await jobRef.set({
+    const initialJobDoc = {
       uid: account.uid,
       productType,
       status: "generating",
@@ -1036,7 +1022,72 @@ export const createGenerationJob = onCall(
       },
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    const creationOutcome = await db.runTransaction(async (tx) => {
+      const existingJob = await tx.get(jobRef);
+      if (existingJob.exists) {
+        const existingJobData = existingJob.data();
+        const isSameUpload =
+          existingJobData?.uid === account.uid &&
+          existingJobData.sourceImagePath === parsed.data.sourceImagePath &&
+          existingJobData.selectedStyle === workflowStyle.id &&
+          (existingJobData.productType ?? "poster") === productType;
+
+        if (isSameUpload) {
+          return {
+            kind: "idempotent" as const,
+            status:
+              typeof existingJobData.status === "string"
+                ? existingJobData.status
+                : "unknown",
+          };
+        }
+
+        throw new HttpsError("already-exists", "A different job uses this id.");
+      }
+
+      if (!isAdminOrOperator) {
+        const userJobsSnap = await tx.get(
+          db.collection("jobs").where("uid", "==", account.uid),
+        );
+        const quota = evaluateCustomerConceptQuota({
+          existingJobs: userJobsSnap.docs.map((docSnap) => docSnap.data()),
+          isAdminOrOperator: false,
+        });
+        if (!quota.allowed) {
+          return {
+            kind: "quota_exceeded" as const,
+            message: quota.message ?? FREE_CONCEPT_QUOTA_EXCEEDED_MESSAGE,
+          };
+        }
+      }
+
+      tx.set(jobRef, initialJobDoc);
+      return { kind: "created" as const };
     });
+
+    if (creationOutcome.kind === "idempotent") {
+      return {
+        jobId: jobRef.id,
+        status: creationOutcome.status,
+        idempotent: true,
+      };
+    }
+
+    if (creationOutcome.kind === "quota_exceeded") {
+      const bucketName =
+        optionalRuntimeValue(appStorageBucket.value()) ??
+        optionalRuntimeValue(process.env.APP_STORAGE_BUCKET);
+      if (bucketName) {
+        void getStorage()
+          .bucket(bucketName)
+          .file(parsed.data.sourceImagePath)
+          .delete({ ignoreNotFound: true })
+          .catch(() => {});
+      }
+      throw new HttpsError("resource-exhausted", creationOutcome.message);
+    }
     console.info("generation stage updated", {
       jobId: jobRef.id,
       style: workflowStyle.id,

@@ -200,6 +200,11 @@ export function UploadPanel({
         }
       }
       setJobState(selectedFile ? "ready" : "idle");
+      const errorCode =
+        error && typeof error === "object" && "code" in error
+          ? String((error as { code?: unknown }).code)
+          : "";
+      const isQuotaError = errorCode.includes("resource-exhausted");
       setWorkflowError(
         customerSafeGenerationMessage(
           error,
@@ -209,7 +214,11 @@ export function UploadPanel({
         ),
       );
       setStatusMessage(
-        uploadCompleted ? "Studio review is ready." : "Photo upload paused.",
+        isQuotaError
+          ? "Free preview limit reached."
+          : uploadCompleted
+            ? "Preview paused."
+            : "Photo upload paused.",
       );
     }
   }
