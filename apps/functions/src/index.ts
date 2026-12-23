@@ -134,6 +134,17 @@ const vertexApiKey = defineSecret("VERTEX_API_KEY");
 const meshyApiKey = defineSecret("MESHY_API_KEY");
 const stripeSecretKey = defineSecret("STRIPE_SECRET_KEY");
 const stripeWebhookSecret = defineSecret("STRIPE_WEBHOOK_SECRET");
+const isDevProject = process.env.GCLOUD_PROJECT === "app-3dprintyou-dev";
+
+function stripeClient() {
+  const local = process.env.FUNCTIONS_EMULATOR === "true";
+  const key = (local && process.env.DEV_STRIPE_TEST_KEY) || stripeSecretKey.value();
+  if ((local || isDevProject) && !key?.startsWith("sk_test_")) {
+    throw new HttpsError("failed-precondition", "Development requires Stripe test mode.");
+  }
+  return new Stripe(key);
+}
+
 const stripePosterPriceId = defineSecret("STRIPE_POSTER_PRICE_ID");
 const stripeFigurinePaintedPriceId = defineSecret(
   "STRIPE_FIGURINE_PAINTED_PRICE_ID",
@@ -283,6 +294,7 @@ const meshyModelDataUriByteLimit = 100 * 1024 * 1024;
 
 type CheckoutSessionWebhookObject = {
   metadata?: {
+    firebaseProject?: string;
     orderId?: string;
     jobId?: string;
     uid?: string;
@@ -1796,7 +1808,7 @@ async function createStripeCheckoutForJob(input: {
     input.paintOption ?? "none",
   ].join(":");
 
-  const stripe = new Stripe(stripeSecretKey.value());
+  const stripe = stripeClient();
   const appUrl =
     optionalRuntimeValue(publicAppUrl.value()) ??
     optionalRuntimeValue(process.env.PUBLIC_APP_URL) ??
@@ -1829,6 +1841,7 @@ async function createStripeCheckoutForJob(input: {
         : {}),
       line_items: lineItems,
       metadata: {
+        ...(isDevProject ? { firebaseProject: "app-3dprintyou-dev" } : {}),
         uid: input.accountUid,
         jobId: input.jobId,
         orderId: input.orderRef.id,
@@ -2115,7 +2128,7 @@ export const createFallbackFigurineCheckoutSession = onCall(
 
 export const stripeWebhook = onRequest(
   {
-    secrets: [stripeSecretKey, stripeWebhookSecret],
+    secrets: [stripeWebhookSecret],
   },
   async (request, response) => {
     if (request.method !== "POST") {
@@ -2129,11 +2142,10 @@ export const stripeWebhook = onRequest(
       return;
     }
 
-    const stripe = new Stripe(stripeSecretKey.value());
-    let event: ReturnType<typeof stripe.webhooks.constructEvent>;
+    let event: ReturnType<typeof Stripe.webhooks.constructEvent>;
 
     try {
-      event = stripe.webhooks.constructEvent(
+      event = Stripe.webhooks.constructEvent(
         request.rawBody,
         signature,
         stripeWebhookSecret.value(),
@@ -2142,6 +2154,12 @@ export const stripeWebhook = onRequest(
       response
         .status(400)
         .send(`Webhook signature verification failed: ${String(error)}`);
+      return;
+    }
+
+    if (isDevProject && (event.livemode ||
+      (event.data.object as CheckoutSessionWebhookObject).metadata?.firebaseProject !== "app-3dprintyou-dev")) {
+      response.json({ ignored: true });
       return;
     }
 
@@ -3925,7 +3943,7 @@ export const adminRefundJob = onCall(
       );
     }
 
-    const stripe = new Stripe(stripeSecretKey.value());
+    const stripe = stripeClient();
     const refund = await stripe.refunds.create(
       { payment_intent: paymentIntentId },
       { idempotencyKey: `refund:${parsed.data.jobId}:${paymentIntentId}` },

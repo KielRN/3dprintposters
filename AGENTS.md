@@ -4,9 +4,9 @@ This file is the first place Codex or another coding agent should read before wo
 
 ## Working Rules
 
-- Default Git integration target is `main`. Do not create, switch, or rename feature branches unless the user explicitly asks for that action.
-- If the user asks to commit or push, first confirm the current branch and working-tree scope. If work is on a non-`main` branch, treat `main` as the intended push target by default: preserve the working tree, move the intended changes onto `main` with a non-destructive Git flow, and push `origin main`. Ask first only when the current branch contains unrelated work, the working-tree scope is ambiguous, or moving the changes could rewrite or discard work.
-- Open PRs only when the user explicitly asks for a PR. This project normally lands work directly on `main`.
+- Develop and test on the existing dev branch. Main is the production release branch. A push to main deploys the public website. Keep dev work on dev unless the owner requests a production release. Do not create, switch, or rename branches unless explicitly asked.
+- Check branch and scope before a commit or push. Preserve the working tree when moving reviewed changes onto main for release. Ask before rewriting or discarding work or when the intended scope is ambiguous.
+- Open PRs only when the user explicitly asks for a PR.
 - Never commit or paste secrets. Local `.env` files are ignored and must stay local.
 - Use `STL`, not `SLT`; treat `SLT` as a typo.
 - Preserve the web-first PWA architecture with backend services that can support native apps later.
@@ -96,13 +96,13 @@ npm run graphify:update:global  # also merge this repo into the user-level globa
 - Dedicated Firebase/GCP project: `app-3dprintyou` ("3DPrintYou", migrated 2026-11-23 off the shared `gen-lang-client-0675309660` project).
 - Product domains: **`https://3dprintyou.com`** is the live public ordering & marketing domain (`www.3dprintyou.com` 301-redirects to `https://3dprintyou.com/`); `api.3dprintyou.com` is the Cloudflare Worker custom domain for Meshy webhooks; `3dprintposters-production.up.railway.app` remains the noindexed raw Railway service domain; `3dprintposters.com` remains available for the parked poster-relief line.
 
-## Dedicated Firebase Project (`app-3dprintyou`)
+## Firebase projects
 
-As of 2026-11-23, 3DPrintPosters / 3DPrintYou runs on its own dedicated Firebase/GCP project `app-3dprintyou` (`.firebaserc` maps `default`, `production`, and `dev` to `app-3dprintyou`):
+The dev and default aliases target app-3dprintyou-dev. The production alias targets app-3dprintyou. Use an explicit project for all deployments. Local testing uses cloud dev accounts, data, and storage with local Functions, the desktop job listener and real AI providers. See docs/DEPLOYMENT.md.
 
 - Firestore rules in `infra/firebase/firestore.rules` cover ONLY 3DPrintYou / 3DPrintPosters (`jobs`, `orders`, `fulfillmentEvents`, with default-deny for server-only collections `users`, `adminConfig`, `customerContacts`, `ghlSyncTasks`, and job subcollections). SupplyCloset rules have been removed from this file.
-- Default Storage bucket: `app-3dprintyou.firebasestorage.app` (`us-central1`).
-- Deploy rules from this repo with `npm run firebase:deploy:firestore-rules:dry-run` / `npm run firebase:deploy:firestore-rules:dev` (targets `app-3dprintyou`).
+- Production Storage bucket: `app-3dprintyou.firebasestorage.app` (`us-central1`).
+- Deploy rules from this repo with `npm run firebase:deploy:firestore-rules:dry-run` / `npm run firebase:deploy:firestore-rules:dev` (targets `app-3dprintyou-dev`).
 - Legacy project `gen-lang-client-0675309660` (used by SupplyCloset and Texas AI Consulting landing page admin sign-in) now runs SupplyCloset's own Firestore rules again (re-enabled and deployed from `E:\PROJECTS\SupplyCloset\supply-closet\firebase` on 2026-11-23). Never deploy this repo's dedicated `infra/firebase/firestore.rules` to `gen-lang-client-0675309660`.
 
 ## Current Business Priority
@@ -189,7 +189,7 @@ Firebase Functions runtime config is declared with `defineSecret`, even for depl
 
 ```text
 AI_PROVIDER_ROUTE=vertex-gemini-direct
-APP_STORAGE_BUCKET=app-3dprintyou.firebasestorage.app
+APP_STORAGE_BUCKET=app-3dprintyou-dev.firebasestorage.app
 PRINT_FILE_GENERATOR_URL=http://127.0.0.1:8089
 PUBLIC_APP_URL=http://localhost:3000
 VERTEX_PROJECT=app-3dprintyou
@@ -209,16 +209,14 @@ Provider credentials also live in ignored `apps/functions/.secret.local` for emu
 ```text
 VERTEX_API_KEY=...
 MESHY_API_KEY=...
-STRIPE_SECRET_KEY=...
-STRIPE_WEBHOOK_SECRET=...
-GHL_API_TOKEN=...
+STRIPE_SECRET_KEY=runtime-test-only
 ```
 
-`GHL_API_TOKEN` is the existing Texas AI Consulting GoHighLevel Private Integration token (the same one TxAI scripts use as `GHL_API_KEY`) used by the 3DPrintYou customer sync (`apps/functions/src/ghlSync.ts`, `ghlSyncFunctions.ts`). When it is empty, GHL sync tasks are marked `skipped` and nothing else is affected.
+Keep GHL_API_TOKEN absent in development. Use Stripe sandbox prices in the local Functions config. The dev launcher reads STRIPE_SECRET_KEY from the ignored root .env and requires test mode. The dev webhook uses a separate signing secret in dev Secret Manager.
 
 ### Stripe Live Mode & Launch Pricing
 
-As of 2026-12-22, Stripe is **LIVE** (`sk_live_*`) in deployed `app-3dprintyou` Secret Manager, ignored local `.env`, and ignored `apps/functions/.secret.local` (the historical `sk_test_*` entries remain commented out in local `.env`):
+Production Stripe is live in app-3dprintyou. Only the live provisioning helper uses STRIPE_LIVE_SECRET_KEY in the ignored root .env. It must never rewrite Functions emulator credentials.
 
 - **Do not create accidental live charges** or switch production secrets back to test mode without explicit owner direction. For dev/test Print Console order testing without real payments, use `$seed-dev-paid-order` (`npm run dev:seed-paid-order -- <jobId>`).
 - **Live figurine offers & pricing** (with explicit `$0.00 — Free launch shipping` on Stripe Checkout, while Page 4 `/jobs/[jobId]/home` keeps *"Final price at checkout."* with no dollar figures before the Stripe click):
@@ -254,7 +252,7 @@ Required web values belong in `apps/web/.env.local`. Keep `NEXT_PUBLIC_USE_FIREB
 
 The standard Meshy figurine experiment uses live Vertex/Gemini and Meshy by default and can consume paid provider credits. Do not switch it to stubbed generation unless the user asks.
 
-JDK 21+ is installed on this machine, so the full Firebase emulator suite can run locally. Function-only emulator testing remains available for the hybrid shared-Firebase flow.
+JDK 21+ is installed on this machine, so the full Firebase emulator suite can run locally. Function-only emulator testing remains available for the hybrid dev Firebase flow.
 
 ## Implementation Notes
 

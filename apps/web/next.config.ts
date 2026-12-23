@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+if (process.env.NODE_ENV === "development" && (
+  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID !== "app-3dprintyou-dev" ||
+  process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET !== "app-3dprintyou-dev.firebasestorage.app" ||
+  process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN !== "app-3dprintyou-dev.firebaseapp.com" ||
+  (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATORS !== "true" &&
+    process.env.NEXT_PUBLIC_USE_FIREBASE_FUNCTIONS_EMULATOR !== "true")
+)) {
+  throw new Error("Local development requires app-3dprintyou-dev and local Functions. Check apps/web/.env.local.");
+}
+
 const noindexHeader = [
   {
     key: "X-Robots-Tag",

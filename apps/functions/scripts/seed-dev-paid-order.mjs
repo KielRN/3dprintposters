@@ -8,7 +8,11 @@ import {
 const projectId =
   process.env.GCLOUD_PROJECT ??
   process.env.GOOGLE_CLOUD_PROJECT ??
-  "app-3dprintyou";
+  "app-3dprintyou-dev";
+
+if (projectId !== "app-3dprintyou-dev" && !process.env.FIRESTORE_EMULATOR_HOST) {
+  throw new Error("Paid-order seeding is restricted to the dev project or emulator.");
+}
 
 const advancedStages = new Set([
   "accepted",

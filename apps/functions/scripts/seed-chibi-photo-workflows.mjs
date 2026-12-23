@@ -93,7 +93,7 @@ async function main() {
   const dryRun = hasFlag("--dry-run");
 
   initializeApp({
-    projectId: process.env.GCLOUD_PROJECT ?? "app-3dprintyou",
+    projectId: process.env.GCLOUD_PROJECT ?? "app-3dprintyou-dev",
   });
 
   const db = getFirestore();

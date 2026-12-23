@@ -3,6 +3,8 @@ import Link from "next/link";
 import Script from "next/script";
 import { LandingFooter } from "@/components/LandingFooter";
 
+const liveForms = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === "app-3dprintyou";
+
 export const metadata: Metadata = {
   title: "Unsubscribe | 3DPrintYou",
   description: "Stop receiving 3DPrintYou marketing emails.",
@@ -51,37 +53,43 @@ export default function UnsubscribePage() {
           </div>
 
           <div className="contact-form-panel">
-            <iframe
-              src="https://link.texasaiconsulting.com/widget/form/EYoKQV0jzJZGZHkFNqaN"
-              style={{
-                width: "100%",
-                height: "739px",
-                border: "none",
-                borderRadius: "8px",
-              }}
-              id="inline-EYoKQV0jzJZGZHkFNqaN"
-              data-layout="{'id':'INLINE'}"
-              data-trigger-type="alwaysShow"
-              data-trigger-value=""
-              data-activation-type="alwaysActivated"
-              data-activation-value=""
-              data-deactivation-type="neverDeactivate"
-              data-deactivation-value=""
-              data-form-name="Unsubscribe"
-              data-height="739"
-              data-layout-iframe-id="inline-EYoKQV0jzJZGZHkFNqaN"
-              data-form-id="EYoKQV0jzJZGZHkFNqaN"
-              title="Unsubscribe"
-            />
+            {liveForms ? (
+              <iframe
+                src="https://link.texasaiconsulting.com/widget/form/EYoKQV0jzJZGZHkFNqaN"
+                style={{
+                  width: "100%",
+                  height: "739px",
+                  border: "none",
+                  borderRadius: "8px",
+                }}
+                id="inline-EYoKQV0jzJZGZHkFNqaN"
+                data-layout="{'id':'INLINE'}"
+                data-trigger-type="alwaysShow"
+                data-trigger-value=""
+                data-activation-type="alwaysActivated"
+                data-activation-value=""
+                data-deactivation-type="neverDeactivate"
+                data-deactivation-value=""
+                data-form-name="Unsubscribe"
+                data-height="739"
+                data-layout-iframe-id="inline-EYoKQV0jzJZGZHkFNqaN"
+                data-form-id="EYoKQV0jzJZGZHkFNqaN"
+                title="Unsubscribe"
+              />
+            ) : (
+              <p>Live form disabled in development.</p>
+            )}
           </div>
         </section>
       </main>
 
       <LandingFooter />
-      <Script
-        src="https://link.texasaiconsulting.com/js/form_embed.js"
-        strategy="afterInteractive"
-      />
+      {liveForms && (
+        <Script
+          src="https://link.texasaiconsulting.com/js/form_embed.js"
+          strategy="afterInteractive"
+        />
+      )}
     </>
   );
 }

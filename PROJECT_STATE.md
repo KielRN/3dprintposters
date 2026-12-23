@@ -2,6 +2,10 @@
 
 Last updated: 2026-12-23
 
+## Development environment
+
+Use the dev branch and app-3dprintyou-dev for cloud Auth, Firestore, Storage and the signed Stripe test webhook. The desktop runs Next.js, the Functions emulator, the background job listener and the print service. Real AI requests use the existing provider accounts. See [deployment instructions](docs/DEPLOYMENT.md#firebase).
+
 ## Purpose
 
 This file is compact current-state memory for future AI developers. Keep durable product and architecture decisions in `DECISIONS.md`. Keep operating rules, local commands, security rules, and verification commands in `AGENTS.md`. `CHECKLIST.md` is now an archive pointer, not an active tracker. Keep chronology in `CHANGELOG.md`, the front-end design system (brand, tokens, type, landing/hero) in `docs/DESIGN.md`, detailed service contracts in `docs/`, Meshy implementation detail in `research/MESHY_SERVICE_IMPLEMENTATION_PLAN.md`, and physical supplier research/evidence in `research/FIGURINE_FULFILLMENT_SUPPLY_CHAIN.md`. If an agent needs a short-lived human handoff, use ignored `.tmp/human-tasks/` instead of tracked docs.

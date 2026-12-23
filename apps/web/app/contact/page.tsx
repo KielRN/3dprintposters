@@ -4,6 +4,8 @@ import Script from "next/script";
 import { HeroClip } from "@/components/HeroClip";
 import { LandingFooter } from "@/components/LandingFooter";
 
+const liveForms = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === "app-3dprintyou";
+
 export const metadata: Metadata = {
   title: "Contact & Questions | 3DPrintYou",
   description:
@@ -109,28 +111,32 @@ export default function ContactPage() {
             </div>
 
             <div className="contact-form-panel">
-              <iframe
-                src="https://link.texasaiconsulting.com/widget/form/JtOvAiX4th5XmUBlSKPg"
-                style={{
-                  width: "100%",
-                  minHeight: "773px",
-                  border: "none",
-                  borderRadius: "8px",
-                }}
-                id="inline-JtOvAiX4th5XmUBlSKPg"
-                data-layout="{'id':'INLINE'}"
-                data-trigger-type="alwaysShow"
-                data-trigger-value=""
-                data-activation-type="alwaysActivated"
-                data-activation-value=""
-                data-deactivation-type="leadCollected"
-                data-deactivation-value=""
-                data-form-name="3DPY – Contact"
-                data-height="773"
-                data-layout-iframe-id="inline-JtOvAiX4th5XmUBlSKPg"
-                data-form-id="JtOvAiX4th5XmUBlSKPg"
-                title="3DPY – Contact"
-              />
+              {liveForms ? (
+                <iframe
+                  src="https://link.texasaiconsulting.com/widget/form/JtOvAiX4th5XmUBlSKPg"
+                  style={{
+                    width: "100%",
+                    minHeight: "773px",
+                    border: "none",
+                    borderRadius: "8px",
+                  }}
+                  id="inline-JtOvAiX4th5XmUBlSKPg"
+                  data-layout="{'id':'INLINE'}"
+                  data-trigger-type="alwaysShow"
+                  data-trigger-value=""
+                  data-activation-type="alwaysActivated"
+                  data-activation-value=""
+                  data-deactivation-type="leadCollected"
+                  data-deactivation-value=""
+                  data-form-name="3DPY – Contact"
+                  data-height="773"
+                  data-layout-iframe-id="inline-JtOvAiX4th5XmUBlSKPg"
+                  data-form-id="JtOvAiX4th5XmUBlSKPg"
+                  title="3DPY – Contact"
+                />
+              ) : (
+                <p>Live form disabled in development.</p>
+              )}
               <p className="contact-privacy">
                 We&apos;ll only use your details to talk with you about your
                 figurine. See our{" "}
@@ -151,10 +157,12 @@ export default function ContactPage() {
       </main>
 
       <LandingFooter />
-      <Script
-        src="https://link.texasaiconsulting.com/js/form_embed.js"
-        strategy="afterInteractive"
-      />
+      {liveForms && (
+        <Script
+          src="https://link.texasaiconsulting.com/js/form_embed.js"
+          strategy="afterInteractive"
+        />
+      )}
     </>
   );
 }

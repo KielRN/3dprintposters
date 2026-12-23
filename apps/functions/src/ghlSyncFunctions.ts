@@ -187,7 +187,8 @@ export const processGhlSyncTask = onDocumentCreated(
       );
     };
 
-    const token = process.env.GHL_API_TOKEN?.trim();
+    const token = process.env.GCLOUD_PROJECT === "app-3dprintyou-dev" ||
+      process.env.FUNCTIONS_EMULATOR === "true" ? undefined : process.env.GHL_API_TOKEN?.trim();
     if (!token) {
       logger.warn("ghl sync skipped: GHL_API_TOKEN not configured", logContext);
       await finish("skipped", { lastError: "ghl_not_configured" });

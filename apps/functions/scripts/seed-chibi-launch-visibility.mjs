@@ -46,7 +46,7 @@ function applyVisibility(config) {
 
 async function main() {
   const dryRun = hasFlag("--dry-run");
-  const projectId = process.env.GCLOUD_PROJECT ?? "app-3dprintyou";
+  const projectId = process.env.GCLOUD_PROJECT ?? "app-3dprintyou-dev";
 
   initializeApp({ projectId });
 

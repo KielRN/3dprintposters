@@ -1,6 +1,10 @@
 # 3DPrintPosters - Decisions
 
-Last updated: 2026-11-27
+Last updated: 2026-12-23
+
+## Development isolation (2026-12-23)
+
+Desktop development uses a separate billed Firebase project under the existing Cloud Billing account. Keep customer data, payments, and CRM activity isolated while testing real provider quality. Only studio configuration and reference artwork are shared at setup. Keep dev credentials local or in dev Secret Manager. Release reviewed changes from dev to main intentionally. Railway tracks main and production Firebase releases remain separate.
 
 ## Purpose
 

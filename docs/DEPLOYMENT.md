@@ -9,47 +9,28 @@ Already detected locally:
 - Firebase CLI
 - Google Cloud CLI (`gcloud`)
 
-Google Cloud CLI status:
-
-- Existing user install repaired for this session at `C:\Users\Eliud\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\gcloud.cmd`.
-- Active project set to `gen-lang-client-0675309660`.
-- Application Default Credentials were created on 2026-04-26 for local Google client libraries.
-
-Browser Use dashboard automation currently needs a newer Node runtime than the one resolved by `node_repl`; use Cloudflare API calls until Node is upgraded or `NODE_REPL_NODE_PATH` points to Node `>=22.22.0`.
-
 ## Firebase
 
-Local development uses the existing shared Firebase/GCP project through the
-checked-in `.firebaserc` aliases:
+| Environment | Git branch | Project | Storage |
+| --- | --- | --- | --- |
+| Desktop | dev | app-3dprintyou-dev | app-3dprintyou-dev.firebasestorage.app |
+| Production | main | app-3dprintyou | app-3dprintyou.firebasestorage.app |
 
-```powershell
-firebase use dev
-```
+Both projects use us-central1 and the existing billing account. Firebase CLI aliases dev and default select the dev project. The production alias selects the live project. Always pass the target explicitly to gcloud. Never deploy these rules to the legacy shared project.
 
-Project strategy:
+### Desktop workflow
 
-- `default`, `production`, and `dev`: dedicated Firebase/GCP project `app-3dprintyou` ("3DPrintYou", created and migrated 2026-11-23 off the legacy shared `gen-lang-client-0675309660` project).
-- `staging`: optional until a persistent pre-production data/identity boundary is needed; do not create it only to duplicate the current candidate.
+Start the three terminals in [README](../README.md#local-testing-hybrid-mode). Sign up with a new dev email/password account. To grant an existing dev account admin access, run `npm run dev:seed-auth-roles -- --admin <dev-email>` and sign out and back in. Operator and customer role flags are --operator and --user. No production accounts are imported.
 
-Dedicated project Firebase Storage:
+The dev Functions command starts local callables and a Firestore listener for scene rendering and queued 3D builds. Keep one instance running. It resumes queued builds after restart and does not regenerate historical scenes. Do not deploy a second set of these triggers into dev while running the desktop listener. The scheduled production reconciler is not deployed in dev. CRM sync and live forms are disabled.
 
-- Default bucket: `app-3dprintyou.firebasestorage.app`
-- Location: `US-CENTRAL1`
-- Storage class: `STANDARD`
+The root .env supplies STRIPE_SECRET_KEY in test mode. In apps/functions/.secret.local use STRIPE_SECRET_KEY=runtime-test-only and the dev price IDs. Keep GHL_API_TOKEN unset. Use the existing real AI provider credentials locally. A completed sandbox order can spend real provider credits. Full emulator runs are separate from this cloud checkout flow.
 
-Legacy shared project `gen-lang-client-0675309660` remains untouched for SupplyCloset and Texas AI Consulting landing page admin sign-in. Never deploy `app-3dprintyou`'s 3DPrintYou-only `infra/firebase/firestore.rules` to `gen-lang-client-0675309660`.
+Stripe sends completed and expired sandbox sessions to https://us-central1-app-3dprintyou-dev.cloudfunctions.net/stripeWebhook. The dev receiver verifies the signature, mode and project metadata. Its own signing secret is in dev Secret Manager. Run `./scripts/firebase/deploy-dev-webhook.ps1` to redeploy that receiver after changes. Never substitute a historical local webhook secret. Production uses its own endpoint and secrets.
 
-Recommended before branded public traffic:
+### Release
 
-- Create the dedicated staging and production Firebase/GCP projects.
-- Add `staging` and `production` aliases to `.firebaserc`.
-- Enable Firestore.
-- Enable Firebase Auth.
-- Enable Email/Password sign-in for named test accounts.
-- Do not enable Anonymous sign-in for the public customer path; upload, job creation, proof approval, scene preview, base naming, and checkout require a non-anonymous account.
-- Enable Cloud Storage.
-- Configure Firebase Functions 2nd gen.
-- Add secrets with Firebase Functions secrets or Google Secret Manager.
+Test changes on dev. Review and merge to main when approved for production. Pushing main triggers Railway. Deploy changed production Functions or rules separately with the explicit production alias. Never reuse the local environment files for Railway.
 
 ## Web App Local Config
 
@@ -62,9 +43,9 @@ The customer app now initializes Firebase directly in the browser. Add these pub
 - `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
 - `NEXT_PUBLIC_FIREBASE_APP_ID`
 - `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=false`
-- `NEXT_PUBLIC_USE_FIREBASE_FUNCTIONS_EMULATOR=false`
+- `NEXT_PUBLIC_USE_FIREBASE_FUNCTIONS_EMULATOR=true`
 
-The Railway product-app service uses those eight values. It does not need backend/provider credentials or a browser Stripe secret. Checkout creation stays in the Firebase callable Function.
+Railway uses the production web configuration with both emulator flags false. It does not need backend/provider credentials or a browser Stripe secret. Checkout creation stays in the Firebase callable Function.
 
 For full local emulator testing, install JDK 21+, set `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=true`, and run Firebase emulators for Auth, Functions, Firestore, and Storage:
 
@@ -72,9 +53,9 @@ For full local emulator testing, install JDK 21+, set `NEXT_PUBLIC_USE_FIREBASE_
 npm run firebase:emulators:full
 ```
 
-The script builds Functions first, runs `scripts/firebase/check-emulator-java.mjs`, and then starts the configured emulator suite. Use `npm run firebase:emulators:full:export` when you want Auth, Firestore, and Storage emulator state imported/exported under `.codex-run/firebase-emulators`. Leave `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=false` when using the shared Firebase project.
+The script builds Functions first, runs `scripts/firebase/check-emulator-java.mjs`, and then starts the configured emulator suite. Use `npm run firebase:emulators:full:export` when you want Auth, Firestore, and Storage emulator state imported/exported under `.codex-run/firebase-emulators`. Leave `NEXT_PUBLIC_USE_FIREBASE_EMULATORS=false` when using the cloud dev Firebase project.
 
-For customer-flow testing against the shared Firebase project, a function-only local path is also supported:
+For customer-flow testing against the cloud dev Firebase project, a function-only local path is also supported:
 
 ```powershell
 npm run firebase:emulators:functions
@@ -109,7 +90,7 @@ The Firestore and Storage rules dry-run successfully for the `dev` project, and 
 
 As of 2026-07-13, the tracked CORS policy and live dev bucket include `https://3dprintposters-production.up.railway.app` alongside the local and existing branded origins.
 
-The `:dev` scripts target the `.firebaserc` `dev` alias. For staging or production, create dedicated Firebase projects and aliases first, then run the equivalent `firebase deploy --only firestore:rules,storage --project staging` or `--project production` command intentionally.
+The :dev scripts target the dev project. Production rule changes require an intentional deployment with --project production.
 
 ## AI Provider Keys
 
@@ -170,7 +151,7 @@ Current live public deployment, cut over and verified 2026-12-23:
 
 ## Stripe
 
-As of 2026-12-22, Stripe runs in **LIVE** mode on `app-3dprintyou` (and in active local `.env` / `apps/functions/.secret.local`, with test keys commented out in `.env`). Use `npm run stripe:setup-live:dry-run` / `npm run stripe:setup-live` (`scripts/stripe/setup-live-stripe.mjs`) to audit or update live products, prices, webhook, and Secret Manager versions without printing secret values.
+Stripe is live on app-3dprintyou. The live provisioning helper uses STRIPE_LIVE_SECRET_KEY and STRIPE_LIVE_WEBHOOK_SECRET in the ignored root .env. Use `npm run stripe:setup-live:dry-run` for an audit. Local checkout uses the test key and sandbox prices.
 
 Live products, launch prices, and webhook:
 

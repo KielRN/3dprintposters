@@ -7,7 +7,7 @@ import {
 const projectId =
   process.env.GCLOUD_PROJECT ??
   process.env.GOOGLE_CLOUD_PROJECT ??
-  "app-3dprintyou";
+  "app-3dprintyou-dev";
 
 function usage() {
   return [

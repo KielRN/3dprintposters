@@ -4,20 +4,19 @@
 
 The existing poster-relief path still works as R&D: it turns controlled stylized art into a 5in x 7in relief window inside a 5.5in x 7.5in physical object. The Super Dad proof remains the north star if that line resumes, but relief quality is not the next customer-acquisition blocker. `3dprintyou.com` is the live standalone public coming-soon domain for the figurine pivot; `3dprintposters.com` can stay attached to the parked poster-relief line or become a redirect later.
 
-This project is still an MVP and is not production-ready. A noindexed full-app candidate is deployed for browser validation, but it still uses the shared dev Firebase project and is not the public launch.
+Production runs at https://3dprintyou.com from main. Use dev for changes. Desktop tests connect to app-3dprintyou-dev with real AI and Stripe test mode. See [environments and releases](docs/DEPLOYMENT.md#firebase).
 
 ## Where We Are Now
 
 Working now:
 
-- Next.js customer app in `apps/web`, deployed as a standalone Railway candidate at `https://3dprintposters-production.up.railway.app`
+- Next.js customer app in `apps/web`, deployed on Railway at https://3dprintyou.com
 - Firebase Auth sign-in; public creation requires a non-anonymous email/password account before upload/job creation
 - Browser upload to Firebase Storage
 - Firebase callable Functions for job creation, proof approval, print-file generation orchestration, and checkout
 - Direct Vertex/Gemini proof-generation adapter in `apps/functions`
 - Dev `/admin` workflow controls for the base proof prompt, four default proof options, visible Style count, per-style prompts, and per-style proof reference images, protected by Firebase Auth custom claims
 - New product direction documented in `research/FIGURINE_PROVIDER_RESEARCH.md` and `docs/Workflows/`: PrintU-like figurine workflow first, generated-3D providers behind server-side adapters, relief parked as R&D
-- Standalone public coming-soon site deployed from `KielRN/3dprintyou` to Railway at `https://3dprintyou.com`; this repo owns the separately deployed full-app candidate, Firebase Functions/provider orchestration, and print-file services
 - Local secret files can contain paid provider credentials such as `MESHY_API_KEY` and Hi3D keys; never print or commit the values
 - Funded-build figurine workflow: concept approval unlocks checkout, Stripe payment queues the server-side Meshy/Hi3D provider build, and generated GLBs/print-readiness stay operator/support-only
 - Planned user model: customer accounts, admin/operator users, and print-partner users with separate server-enforced permissions
@@ -28,7 +27,7 @@ Working now:
 - Firestore and Storage security rules for the dev Firebase project
 - Stripe Checkout session creation boundary
 - PWA manifest and icons
-- Local Next.js testing at `http://127.0.0.1:3000`
+- Local Next.js testing at `http://localhost:3000`
 - Function-only Firebase emulator testing at `http://127.0.0.1:5001`
 - Full Firebase emulator testing for Auth, Functions, Firestore, and Storage
 - Graphify knowledge-graph helper for AI developer navigation, with Gemini-backed refresh scripts and generated output ignored under `graphify-out/`
@@ -43,8 +42,6 @@ Not done yet:
 - Slicer and physical-print validation for provider-generated figurines
 - Deployed Cloud Run print-file generator endpoint
 - Fulfillment partner integration
-- Production Firebase projects
-- Branded public app cutover backed by a dedicated production Firebase project
 - Production monitoring, quotas, moderation, and cleanup jobs
 
 ## Print Studio Setup
@@ -173,7 +170,7 @@ During local development, you often run two servers:
 
 ```mermaid
 flowchart TB
-  Browser["Your browser<br/>http://127.0.0.1:3000"]
+  Browser["Your browser<br/>http://localhost:3000"]
   NextDev["Next dev server<br/>runs the UI"]
   FunctionsEmu["Functions emulator<br/>runs local backend callables"]
   RealFirebase["Dev Firebase project<br/>Auth, Firestore, Storage"]
@@ -296,9 +293,9 @@ AI_PROVIDER_ROUTE=vertex-gemini-direct
 VERTEX_IMAGE_MODEL=gemini-3-pro-image
 STRIPE_POSTER_PRICE_ID=
 PUBLIC_APP_URL=http://localhost:3000
-APP_STORAGE_BUCKET=gen-lang-client-0675309660.firebasestorage.app
+APP_STORAGE_BUCKET=app-3dprintyou-dev.firebasestorage.app
 PRINT_FILE_GENERATOR_URL=http://127.0.0.1:8089
-VERTEX_PROJECT=gen-lang-client-0675309660
+VERTEX_PROJECT=app-3dprintyou
 VERTEX_LOCATION=us-central1
 VERTEX_GCS_BUCKET=
 VERTEX_MAX_SOURCE_IMAGE_BYTES=8388608
@@ -309,15 +306,16 @@ Put provider credentials in the same ignored `apps/functions/.secret.local` for 
 ```text
 VERTEX_API_KEY=
 MESHY_API_KEY=
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=
+STRIPE_SECRET_KEY=runtime-test-only
+STRIPE_FIGURINE_PAINTED_PRICE_ID=
+STRIPE_FIGURINE_UNPAINTED_PRICE_ID=
 ```
 
 Do not commit real `.env` files or secrets.
 
 ## Local Testing: Hybrid Mode
 
-This is the easiest useful end-to-end test mode right now.
+Use the dev project web config, sandbox price IDs and a Stripe test key in the ignored root .env. The Functions launcher passes that test key to the emulator and starts the cloud job listener. Keep GHL_API_TOKEN unset. Create a separate dev login. Real AI generation incurs provider costs.
 
 In terminal 1, start the print-file generator:
 
@@ -341,7 +339,7 @@ npm run dev
 Open:
 
 ```text
-http://127.0.0.1:3000
+http://localhost:3000
 ```
 
 Make sure `apps/web/.env.local` has:
@@ -376,7 +374,7 @@ npm run dev
 Then open:
 
 ```text
-http://127.0.0.1:3000
+http://localhost:3000
 ```
 
 This does not prove backend generation, checkout, or database flows by itself.
@@ -407,7 +405,7 @@ Use these steps when testing the implemented relief app as a beginner. The forme
 - [ ] Confirm `apps/functions/.secret.local` exists if using the Functions emulator.
 - [ ] Start `npm run firebase:emulators:functions`.
 - [ ] Start `npm run dev`.
-- [ ] Open `http://127.0.0.1:3000`.
+- [ ] Open `http://localhost:3000`.
 - [ ] Create an account or sign in.
 - [ ] Upload a JPG or PNG.
 - [ ] Pick a style.
@@ -483,35 +481,18 @@ If the job page does not show a 3D preview after approval, check that the print-
 
 If the 3D preview was generated before a relief-algorithm change, use **Regenerate 3D preview** on the approved proof to rebuild `preview.glb`, `model.stl`, `heightmap.png`, and `metadata.json` for that job.
 
-### Checkout should not be live yet
+### Payments and release checks
 
-Use Stripe test mode until payment, webhook, and fulfillment state transitions are proven end to end. Rotate any exposed live keys before production work continues.
+Desktop checkout uses Stripe test mode. Public checkout takes real payments. Review [the release process](docs/DEPLOYMENT.md#release) before publishing.
 
 ## Production Readiness Checklist
 
 ### Firebase and Hosting
 
-- [ ] Create dedicated staging Firebase/GCP project.
-- [ ] Create dedicated production Firebase/GCP project.
-- [ ] Add `staging` and `production` aliases to `.firebaserc`.
-- [ ] Enable Firebase Auth in staging and production.
-- [ ] Enable Email/Password sign-in.
-- [x] Require a non-anonymous account before public upload/job creation.
-- [x] Disable anonymous public creation in the customer UI and callable/rules gates.
+- [x] Separate development and production Firebase projects, email/password authentication, Firestore and Storage.
+- [x] Deploy the public app to Railway with the production Firebase project and disabled emulators.
 - [ ] Add account lifecycle flows for password reset, email change, account deletion/export, and past-order retention.
-- [ ] Enable Firestore.
-- [ ] Enable Cloud Storage.
-- [ ] Deploy Firestore and Storage rules to staging.
-- [ ] Deploy Firestore and Storage rules to production.
-- [x] Deploy standalone static coming-soon site from `KielRN/3dprintyou` to Railway for `https://3dprintyou.com`.
-- [x] Point apex `3dprintyou.com` to Railway through Cloudflare.
-- [ ] Finish `www.3dprintyou.com` Railway custom-domain or Cloudflare redirect; DNS exists but HTTP returned `404` on 2026-07-05.
-- [x] Deploy the current `apps/web` candidate to Railway at `https://3dprintposters-production.up.railway.app` with standalone output, `/api/health`, and app-wide noindex headers.
-- [x] Configure the Railway build with the public Firebase web values and disabled-emulator flags only.
-- [x] Authorize the Railway hostname in Firebase Auth and Storage CORS, and point Firebase checkout return navigation at the Railway origin.
 - [ ] Run the complete sign-in/upload/proof/page-4/checkout/order/admin/operator browser smoke test on the Railway origin.
-- [ ] Create and configure the dedicated production Firebase/GCP project before branded public traffic; add a staging project only when a persistent pre-production boundary is useful.
-- [ ] Choose a branded app hostname or decide when the full app should replace/redirect the standalone coming-soon Railway surface.
 - [ ] Decide whether `3dprintposters.com` remains a separate poster-relief domain or redirects into the new offer.
 
 ### Backend and AI

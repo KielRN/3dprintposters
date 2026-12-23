@@ -21,9 +21,9 @@ const localPath = path.join(
   "base-view-az000.png",
 );
 const storagePath = "admin/scene-plates/base-square.png";
-const projectId = process.env.GCLOUD_PROJECT ?? "app-3dprintyou";
+const projectId = process.env.GCLOUD_PROJECT ?? "app-3dprintyou-dev";
 const bucketName =
-  process.env.APP_STORAGE_BUCKET ?? "app-3dprintyou.firebasestorage.app";
+  process.env.APP_STORAGE_BUCKET ?? "app-3dprintyou-dev.firebasestorage.app";
 
 initializeApp({ projectId, storageBucket: bucketName });
 

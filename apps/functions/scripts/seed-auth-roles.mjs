@@ -5,9 +5,9 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 const projectId =
   process.env.GCLOUD_PROJECT ??
   process.env.GOOGLE_CLOUD_PROJECT ??
-  "app-3dprintyou";
+  "app-3dprintyou-dev";
 
-const assignments = [
+const productionAssignments = [
   {
     uid: "MrhjHC39aITsz72NFHgYoZ92JQD2",
     role: "admin",
@@ -65,6 +65,24 @@ async function main() {
   initializeApp({ projectId });
   const auth = getAuth();
   const db = getFirestore();
+
+  const assignments = [];
+  if (projectId === "app-3dprintyou-dev") {
+    for (const template of productionAssignments) {
+      const flag = "--" + template.role;
+      const index = process.argv.indexOf(flag);
+      if (index === -1) continue;
+      const account = await auth.getUserByEmail(process.argv[index + 1]);
+      assignments.push({ ...template, uid: account.uid });
+    }
+    if (!assignments.length) {
+      throw new Error("Specify registered dev accounts using --admin, --operator or --user followed by the email.");
+    }
+  } else if (projectId === "app-3dprintyou" && hasFlag("--production")) {
+    assignments.push(...productionAssignments);
+  } else {
+    throw new Error("Unexpected project. Production role assignment requires --production.");
+  }
 
   const results = [];
   for (const assignment of assignments) {

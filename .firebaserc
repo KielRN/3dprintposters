@@ -1,7 +1,7 @@
 {
   "projects": {
-    "default": "app-3dprintyou",
+    "default": "app-3dprintyou-dev",
     "production": "app-3dprintyou",
-    "dev": "app-3dprintyou"
+    "dev": "app-3dprintyou-dev"
   }
 }

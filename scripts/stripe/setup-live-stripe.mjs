@@ -161,23 +161,23 @@ function upsertEnvKeyInFile(filePath, key, value) {
 }
 
 async function main() {
+  if (projectId !== "app-3dprintyou") throw new Error("Live Stripe requires the production project.");
   const dryRun = hasFlag("--dry-run");
   const recreateWebhook = hasFlag("--recreate-webhook");
   const env = {
-    ...parseEnvFile("apps/functions/.secret.local"),
     ...parseEnvFile(".env"),
     ...process.env,
   };
-  const secretKey = (env.STRIPE_SECRET_KEY ?? "").trim();
+  const secretKey = (env.STRIPE_LIVE_SECRET_KEY ?? "").trim();
 
   if (!secretKey) {
     throw new Error(
-      "STRIPE_SECRET_KEY is missing. Set STRIPE_SECRET_KEY=sk_live_... in local .env first.",
+      "Set STRIPE_LIVE_SECRET_KEY in the ignored root .env.",
     );
   }
   if (!secretKey.startsWith("sk_live_")) {
     throw new Error(
-      "STRIPE_SECRET_KEY in local .env is still a test/non-live key (expected sk_live_...). Update STRIPE_SECRET_KEY in local .env to your Stripe Live secret key first.",
+      "The live provisioning tool requires STRIPE_LIVE_SECRET_KEY.",
     );
   }
 
@@ -283,26 +283,11 @@ async function main() {
     addSecretVersion("STRIPE_SECRET_KEY", secretKey);
     for (const offer of resolvedOffers) {
       addSecretVersion(offer.secretName, offer.priceId);
-      upsertEnvKeyInFile(
-        "apps/functions/.secret.local",
-        offer.secretName,
-        offer.priceId,
-      );
     }
-    upsertEnvKeyInFile(
-      "apps/functions/.secret.local",
-      "STRIPE_SECRET_KEY",
-      secretKey,
-    );
 
     if (newWebhookSecret) {
       addSecretVersion("STRIPE_WEBHOOK_SECRET", newWebhookSecret);
-      upsertEnvKeyInFile(
-        "apps/functions/.secret.local",
-        "STRIPE_WEBHOOK_SECRET",
-        newWebhookSecret,
-      );
-      upsertEnvKeyInFile(".env", "STRIPE_WEBHOOK_SECRET", newWebhookSecret);
+      upsertEnvKeyInFile(".env", "STRIPE_LIVE_WEBHOOK_SECRET", newWebhookSecret);
     }
   }
 
