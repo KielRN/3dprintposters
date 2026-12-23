@@ -16,12 +16,12 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "3DPrintYou",
+  metadataBase: new URL("https://3dprintyou.com"),
+  title: "3DPrintYou | Custom 3D Printed Figurines From Your Photo",
   description: "From your photo to a printed figurine. Send us a picture, approve the proof, we print and ship.",
   robots: {
-    index: false,
-    follow: false,
-    nocache: true
+    index: true,
+    follow: true
   },
   manifest: "/manifest.webmanifest",
   appleWebApp: {

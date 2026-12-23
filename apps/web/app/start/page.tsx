@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ComicBanner } from "@/components/storyfront/ComicBanner";
 import { StartAccountPanel } from "@/components/storyfront/StartAccountPanel";
 import { StepPills } from "@/components/storyfront/StepPills";
@@ -5,6 +6,15 @@ import { StoryfrontAccountNav } from "@/components/storyfront/StoryfrontAccountN
 import { StyleCardGrid } from "@/components/storyfront/StyleCardGrid";
 import { TrustStrip } from "@/components/storyfront/TrustStrip";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Choose Your Hero Style | 3DPrintYou",
+  description:
+    "Pick your custom Chibi figurine style, upload one photo, and review your personalized concept before it prints.",
+  alternates: {
+    canonical: "/start",
+  },
+};
 
 type AuthIntent = "sign-in" | "create";
 
