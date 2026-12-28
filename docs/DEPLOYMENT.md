@@ -92,6 +92,10 @@ As of 2026-07-13, the tracked CORS policy and live dev bucket include `https://3
 
 The :dev scripts target the dev project. Production rule changes require an intentional deployment with --project production.
 
+## GoHighLevel (customer email and CRM)
+
+Production Functions secret `GHL_API_TOKEN` is the Private Integration token of the **Texas AI Consulting** GHL sub-account (`d2K8peAv7MftCHYvXMjv`). There is no separate 3DPrintYou sub-account. Only `processGhlSyncTask` binds it, together with `PUBLIC_APP_URL`. Dev (`app-3dprintyou-dev`) has no such secret, and the code forces GHL off there. Keep it that way. Before deleting or rotating the secret, read `docs/GHL_CUSTOMER_ENGAGEMENT.md`.
+
 ## AI Provider Keys
 
 Required local variables for current AI-provider experiments:
