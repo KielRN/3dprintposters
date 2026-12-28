@@ -67,6 +67,7 @@ import {
 import {
   evaluateCustomerConceptQuota,
   FREE_CONCEPT_QUOTA_EXCEEDED_MESSAGE,
+  isPaidCustomerJob,
 } from "./customerConceptQuota.js";
 import {
   buildJobSheet,
@@ -1063,8 +1064,22 @@ export const createGenerationJob = onCall(
         const userJobsSnap = await tx.get(
           db.collection("jobs").where("uid", "==", account.uid),
         );
+        // Read the original payment in the same transaction as the quota
+        // check. A job's pipelineUpdatedAt changes throughout fulfillment.
+        const paidOrderRefs = userJobsSnap.docs
+          .filter((job) => isPaidCustomerJob(job.data()))
+          .map((job) => db.collection("orders").doc(job.id));
+        const paidOrders = paidOrderRefs.length
+          ? await tx.getAll(...paidOrderRefs, { fieldMask: ["fulfillment.history"] })
+          : [];
+        const histories = new Map(
+          paidOrders.map((order) => [order.id, order.get("fulfillment.history")]),
+        );
         const quota = evaluateCustomerConceptQuota({
-          existingJobs: userJobsSnap.docs.map((docSnap) => docSnap.data()),
+          existingJobs: userJobsSnap.docs.map((job) => ({
+            ...job.data(),
+            orderHistory: histories.get(job.id),
+          })),
           isAdminOrOperator: false,
         });
         if (!quota.allowed) {

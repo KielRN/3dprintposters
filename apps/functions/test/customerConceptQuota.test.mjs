@@ -57,6 +57,9 @@ test("resets the 3-free-preview cycle after a paid order", () => {
       pipelineStage: "paid",
       createdAt: new Date("2026-12-23T03:00:00Z"),
       pipelineUpdatedAt: new Date("2026-12-23T03:30:00Z"),
+      orderHistory: [
+        { stage: "paid", by: "stripe_webhook", at: new Date("2026-12-23T03:30:00Z") },
+      ],
     },
   ];
   const unlocked = evaluateCustomerConceptQuota({ existingJobs: jobs });
@@ -77,11 +80,68 @@ test("resets the 3-free-preview cycle after a paid order", () => {
   assert.equal(blockedAgain.unpaidConceptsUsed, 3);
 });
 
+const postPaymentPreviews = [2000, 3000, 4000].map((createdAt) => ({
+  status: "preview_ready",
+  createdAt,
+}));
+
+test("fulfillment updates, requeues and repeated Stripe deliveries cannot renew previews", () => {
+  const orderHistory = [
+    { stage: "paid", by: "stripe_webhook", at: { seconds: 1 } },
+    { stage: "accepted", by: "operator", at: 5000 },
+    { stage: "paid", by: "admin", at: 6000 },
+    { stage: "paid", by: "stripe_webhook", at: 7000 },
+  ];
+  for (const pipelineStage of [
+    "paid", "accepted", "in_production", "shipped", "completed", "rejected_by_operator",
+  ]) {
+    const result = evaluateCustomerConceptQuota({
+      existingJobs: [
+        { pipelineStage, orderHistory, pipelineUpdatedAt: 8000, updatedAt: 8000,
+          manualCheckout: { paidAt: 7000 } },
+        ...postPaymentPreviews,
+      ],
+    });
+    assert.equal(result.unpaidConceptsUsed, 3, pipelineStage);
+    assert.equal(result.allowed, false, pipelineStage);
+  }
+});
+
+test("a second purchase resets once even when an older order ships later", () => {
+  const result = evaluateCustomerConceptQuota({
+    existingJobs: [
+      { pipelineStage: "shipped", pipelineUpdatedAt: 9000,
+        orderHistory: [{ stage: "paid", by: "stripe_webhook", at: 1000 }] },
+      ...postPaymentPreviews,
+      { pipelineStage: "accepted", pipelineUpdatedAt: 8000,
+        orderHistory: [{ stage: "paid", by: "stripe_webhook", at: 5000 }] },
+      { status: "preview_ready", createdAt: 6000 },
+    ],
+  });
+  assert.equal(result.unpaidConceptsUsed, 1);
+  assert.equal(result.allowed, true);
+});
+
+test("legacy manual payment timestamps work, but edits alone never grant previews", () => {
+  const job = { pipelineStage: "completed", updatedAt: 9000, pipelineUpdatedAt: 9000 };
+  for (const [extra, expected] of [
+    [{ manualCheckout: { paidAt: 3500 } }, 1],
+    [{ orderHistory: [{ stage: "paid", by: "admin", at: 5000 }] }, 3],
+    [{}, 3],
+  ]) {
+    const result = evaluateCustomerConceptQuota({
+      existingJobs: [{ ...job, ...extra }, ...postPaymentPreviews],
+    });
+    assert.equal(result.unpaidConceptsUsed, expected);
+  }
+});
+
 test("refunded jobs do not count as paid unlocks", () => {
   const jobs = [
     {
       status: "approved",
       pipelineStage: "refunded",
+      orderHistory: [{ stage: "paid", by: "stripe_webhook", at: new Date("2026-12-23T05:00:00Z") }],
       createdAt: new Date("2026-12-23T01:00:00Z"),
       pipelineUpdatedAt: new Date("2026-12-23T02:00:00Z"),
     },
