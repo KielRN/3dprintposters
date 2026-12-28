@@ -532,6 +532,9 @@ export function publicFigurineWorkflowConfig(
       label: style.label,
       productType: style.productType,
       proofMode: style.proofMode,
+      // The storefront shows one concept for realistic_person styles. The
+      // outfit text stays server-managed like the prompts.
+      ...(style.proofRendering ? { proofRendering: style.proofRendering } : {}),
       generationWorkflow: style.generationWorkflow,
       prompt: "Server-managed style prompt.",
       enabled: style.enabled,

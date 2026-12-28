@@ -124,11 +124,11 @@ export function ProjectPageView({
   }
 
   const content = styleCardContent(style.id);
-  const conceptCount =
+  // Face swaps and realistic_person styles show the customer one Meshy concept.
+  const singleConcept =
     style.proofMode === "template_face_swap" ||
-    style.proofRendering === "realistic_person"
-      ? 1
-      : workflowConfig.proofGenerationCount;
+    style.proofRendering === "realistic_person";
+  const conceptCount = singleConcept ? 1 : workflowConfig.proofGenerationCount;
 
   return (
     <div className="grid gap-8 pt-6">
@@ -170,9 +170,7 @@ export function ProjectPageView({
             <dl className="mt-4 grid gap-2 text-sm">
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-[var(--muted)]">
-                  {style.proofMode === "template_face_swap"
-                    ? "Concept options"
-                    : "Proof options"}
+                  {singleConcept ? "Concept options" : "Proof options"}
                 </dt>
                 <dd className="font-bold">{conceptCount}</dd>
               </div>

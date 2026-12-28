@@ -612,6 +612,34 @@ test("public workflow config strips prompt references and storage paths", () => 
   assert.deepEqual(publicConfig.styles[0].referenceImages, []);
 });
 
+test("public workflow config keeps proofRendering but never the outfit prompt", () => {
+  const config = normalizeFigurineWorkflowConfig({
+    styles: [
+      {
+        label: "Chibi police",
+        id: "chibi_police",
+        prompt: "Police proof.",
+        proofRendering: "realistic_person",
+        proofOutfit: "a navy police uniform.",
+      },
+      {
+        label: "Chibi",
+        id: "chibi_figure",
+        prompt: "Chibi proof.",
+        proofMode: "template_face_swap",
+      },
+    ],
+  });
+  const publicConfig = publicFigurineWorkflowConfig(config);
+  const police = publicConfig.styles.find((style) => style.id === "chibi_police");
+  const chibi = publicConfig.styles.find((style) => style.id === "chibi_figure");
+
+  // The storefront shows one concept for realistic_person styles.
+  assert.equal(police?.proofRendering, "realistic_person");
+  assert.equal("proofOutfit" in (police ?? {}), false);
+  assert.equal("proofRendering" in (chibi ?? {}), false);
+});
+
 test("direct styles default to the Hi3D provider with its default model", () => {
   const config = normalizeFigurineWorkflowConfig({
     styles: [
