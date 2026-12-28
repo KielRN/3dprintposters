@@ -51,6 +51,7 @@ function LandingHeader({ solid, showBar }: { solid: boolean; showBar: boolean })
                   ? "text-[var(--ink)] hover:text-[var(--ember)]"
                   : "text-white/90 hover:text-white"
               }`}
+              emailClassName={solid ? "text-[var(--muted)]" : "text-white/70"}
             />
             <Link
               href="/start"
