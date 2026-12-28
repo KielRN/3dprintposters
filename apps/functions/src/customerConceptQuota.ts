@@ -70,12 +70,22 @@ export function isSystemFailedGenerationJob(jobData: unknown): boolean {
 
 function paidJobTimestampMillis(jobData: unknown): number | null {
   const job = asRecord(jobData);
-  return (
-    timestampToMillis(job.pipelineUpdatedAt) ??
-    timestampToMillis(asRecord(job.manualCheckout).paidAt) ??
-    timestampToMillis(job.updatedAt) ??
-    timestampToMillis(job.createdAt)
-  );
+  // The webhook appends to orders/{jobId}.fulfillment.history. Use only
+  // the first payment per order, even after redelivery or an admin requeue.
+  if (Array.isArray(job.orderHistory)) {
+    for (const entry of job.orderHistory) {
+      const event = asRecord(entry);
+      if (
+        event.stage === "paid" &&
+        (event.by === "stripe_webhook" || event.by === "dev_seed_paid_order")
+      ) {
+        const paidAt = timestampToMillis(event.at);
+        if (paidAt !== null) return paidAt;
+      }
+    }
+  }
+  // Older manual orders may only have a payment stamp on the job.
+  return timestampToMillis(asRecord(job.manualCheckout).paidAt);
 }
 
 function createdJobTimestampMillis(jobData: unknown): number | null {
