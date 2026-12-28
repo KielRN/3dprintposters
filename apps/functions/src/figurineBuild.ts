@@ -555,6 +555,29 @@ async function tryReadExistingFigurinePreviewAsset(input: {
 // Secret-backed values are injected into process.env at runtime for the
 // functions that declare them (defineSecret().value() reads the same env),
 // so these resolvers are behaviorally identical to the pre-extraction ones.
+// Flat lighting improves the four-color conversion, but it must never fail a
+// paid build (Elliot, 2026-12-28). On any error the build continues from the
+// original approved image, the same path it took before flat lighting existed.
+export async function prepareFlatLightingOrFallback<T>(
+  prepare: () => Promise<T>,
+  jobId: string,
+): Promise<{ flat: T | null; fallbackError: string | null }> {
+  try {
+    return { flat: await prepare(), fallbackError: null };
+  } catch (error) {
+    const fallbackError = (
+      error instanceof Error ? error.message : String(error)
+    ).slice(0, 500);
+    console.warn("figurine flat lighting failed; building from the original image", {
+      jobId,
+      stage: "flat_lighting",
+      outcome: "fallback_original_image",
+      error: fallbackError,
+    });
+    return { flat: null, fallbackError };
+  }
+}
+
 export function resolveMeshyApiKeyForFigurine(): string {
   if (process.env.MESHY_FIGURINE_PROVIDER_MODE === "fixture") {
     return process.env.MESHY_API_KEY ?? "fixture";
@@ -641,6 +664,8 @@ export async function runFigurineBuild(input: {
           : {}),
         outputPrefix,
         status: "generating",
+        // Clear a flat-lighting fallback recorded by an earlier attempt.
+        flatLighting: FieldValue.delete(),
         startedAt: FieldValue.serverTimestamp(),
       },
       printFileStatus: "not_applicable",
@@ -657,9 +682,16 @@ export async function runFigurineBuild(input: {
   });
   // New Chibi bodies use the tested flat-lighting source before Meshy. An
   // existing prototype was built from different pixels and cannot be reused.
-  const flat = !existingAsset && input.generationWorkflow === "creative_lab_figure" &&
+  // If flat lighting fails, flat stays null and the build falls back to the
+  // original image (and the stored prototype, when there is one).
+  const { flat, fallbackError: flatLightingFallbackError } =
+    !existingAsset && input.generationWorkflow === "creative_lab_figure" &&
     process.env.MESHY_FIGURINE_PROVIDER_MODE !== "fixture"
-      ? await prepareFigurineFlatLighting({ uid: input.uid, jobId: input.jobId, sourceImagePath: input.selectedImagePath }) : null;
+      ? await prepareFlatLightingOrFallback(
+          () => prepareFigurineFlatLighting({ uid: input.uid, jobId: input.jobId, sourceImagePath: input.selectedImagePath }),
+          input.jobId,
+        )
+      : { flat: null, fallbackError: null };
   const buildImagePath = flat?.storagePath ?? input.selectedImagePath;
   if (flat) {
     await recordManufacturingArtifacts({jobRef: input.jobRef, uid: input.uid, group: "flat-lighting",
@@ -784,6 +816,15 @@ export async function runFigurineBuild(input: {
       : {}),
     availableFormats: generation.availableFormats,
     consumedCredits: generation.consumedCredits,
+    ...(flatLightingFallbackError
+      ? {
+          flatLighting: {
+            status: "fallback_original_image",
+            sourceImagePath: input.selectedImagePath,
+            error: flatLightingFallbackError,
+          },
+        }
+      : {}),
     completedAt: FieldValue.serverTimestamp(),
   };
 

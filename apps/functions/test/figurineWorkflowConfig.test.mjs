@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  approvedChibiPoliceStyle,
+  chibiPoliceOutfitPrompt,
   maxWorkflowStyleReferenceImages,
   normalizeDirectMultiImageProviderSelection,
   normalizeFigurineWorkflowConfig,
@@ -723,4 +725,74 @@ test("normalizeDirectMultiImageProviderSelection resets model on provider switch
     provider: "hi3d",
     providerModel: "hitem3dv2.1",
   });
+});
+
+test("Chibi police mirrors Chibi male with an outfit and ships disabled by default", () => {
+  const config = normalizeFigurineWorkflowConfig({});
+  const police = config.styles.find((style) => style.id === "chibi_police");
+  const chibiMale = config.styles.find(
+    (style) => style.id === "chibi_photo_male",
+  );
+
+  assert.equal(police.label, "Chibi police");
+  assert.equal(police.enabled, false);
+  assert.equal(police.proofMode, chibiMale.proofMode);
+  assert.equal(police.proofRendering, chibiMale.proofRendering);
+  assert.equal(police.generationWorkflow, chibiMale.generationWorkflow);
+  assert.equal(police.provider, undefined);
+  assert.deepEqual(police.referenceImages, []);
+  assert.equal(police.proofOutfit, chibiPoliceOutfitPrompt);
+  assert.match(chibiPoliceOutfitPrompt, /police officer uniform/);
+  assert.match(chibiPoliceOutfitPrompt, /no words, letters, numbers/);
+  assert.match(chibiPoliceOutfitPrompt, /no firearm/);
+  assert.equal(chibiMale.proofOutfit, undefined);
+  assert.ok(!visibleWorkflowStyles(config).some((s) => s.id === "chibi_police"));
+});
+
+test("proofOutfit survives normalization only on realistic_person styles", () => {
+  const config = normalizeFigurineWorkflowConfig({
+    visibleStyleCount: 3,
+    styles: [
+      { ...approvedChibiPoliceStyle, enabled: true },
+      {
+        id: "stylized_outfit",
+        label: "Stylized outfit",
+        proofMode: "generated_options",
+        proofOutfit: "a chef coat",
+        prompt: "Stylized prompt.",
+      },
+      {
+        id: "blank_outfit",
+        label: "Blank outfit",
+        proofMode: "generated_options",
+        proofRendering: "realistic_person",
+        proofOutfit: "   ",
+        prompt: "Realistic prompt.",
+      },
+    ],
+  });
+  const byId = Object.fromEntries(config.styles.map((s) => [s.id, s]));
+
+  assert.equal(byId.chibi_police.proofOutfit, chibiPoliceOutfitPrompt);
+  assert.equal(byId.chibi_police.enabled, true);
+  assert.equal(byId.stylized_outfit.proofOutfit, undefined);
+  assert.equal(byId.blank_outfit.proofOutfit, undefined);
+  assert.equal(
+    validateFigurineWorkflowConfigInput({
+      styles: [{ ...approvedChibiPoliceStyle, enabled: true }],
+    }),
+    null,
+  );
+  assert.match(
+    validateFigurineWorkflowConfigInput({
+      styles: [
+        {
+          ...approvedChibiPoliceStyle,
+          enabled: true,
+          proofOutfit: "x".repeat(2001),
+        },
+      ],
+    }),
+    /proofOutfit/,
+  );
 });

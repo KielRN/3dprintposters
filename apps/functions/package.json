@@ -13,7 +13,7 @@
     "deploy": "firebase deploy --only functions --project dev",
     "test:admin-support": "npm run build && node --test test/adminSupport.test.mjs test/authRoles.test.mjs",
     "test:job-cost": "npm run build && node --test test/jobCost.test.mjs",
-    "test:workflow-config": "npm run build && node --test test/figurineWorkflowConfig.test.mjs test/aiProviderReferenceImages.test.mjs test/meshyFigurineProvider.test.mjs",
+    "test:workflow-config": "npm run build && node --test test/figurineWorkflowConfig.test.mjs test/aiProviderReferenceImages.test.mjs test/vertexImageRoute.test.mjs test/meshyFigurineProvider.test.mjs",
     "test:pipeline": "npm run build && node --test test/pipeline.test.mjs test/operatorConsole.test.mjs",
     "test:customer-jobs": "npm run build && node --test test/customerJobs.test.mjs",
     "test:ghl-sync": "npm run build && node --test test/ghlSync.test.mjs",
@@ -30,6 +30,8 @@
     "seed:chibi-photo-workflows:dry-run": "node scripts/seed-chibi-photo-workflows.mjs --dry-run",
     "seed:chibi-launch-visibility": "node scripts/seed-chibi-launch-visibility.mjs",
     "seed:chibi-launch-visibility:dry-run": "node scripts/seed-chibi-launch-visibility.mjs --dry-run",
+    "seed:chibi-police-workflow": "npm run build && node scripts/seed-chibi-police-workflow.mjs",
+    "seed:chibi-police-workflow:dry-run": "npm run build && node scripts/seed-chibi-police-workflow.mjs --dry-run",
     "repair:stale-generation-jobs": "node scripts/repair-stale-generation-jobs.mjs"
   },
   "engines": {

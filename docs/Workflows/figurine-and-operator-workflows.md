@@ -114,9 +114,10 @@ Vertex/Gemini details:
 - Provider route: `vertex-gemini-direct` by default.
 - Default image model in code: `gemini-3-pro-image`.
 - Runtime override: `VERTEX_IMAGE_MODEL`.
-- Endpoint shape: Vertex Express `:generateContent` under `https://aiplatform.googleapis.com/v1`, unless `VERTEX_EXPRESS_BASE_URL` overrides it.
+- Endpoint shape: Vertex Express `:generateContent` under `https://aiplatform.googleapis.com/v1`, with the `VERTEX_API_KEY` API key. The host is fixed in code. Every image call uses Vertex AI and records route `direct-gcp-vertex-gemini-express`. Nothing calls the Gemini Developer API (`generativelanguage.googleapis.com`, AI Studio Prepay). See `DECISIONS.md`.
 - Request parts: prompt text, the customer source image, then any enabled admin reference images.
-- Response expected: image output plus optional text/model metadata.
+- Output size: callers that pass `imageConfig` (template face swap with `imageSize: "2K"` plus the template aspect, and flat lighting with an aspect only) send it as `generationConfig.imageConfig` with JPEG output. 4:5 at 2K returns 1856x2304. Calls without `imageConfig` keep the original request body.
+- Response expected: image output plus optional text/model metadata. `gemini-3-pro-image` first returns interim draft images (`thought: true`, about 1K). `extractGeneratedImage` takes the last non-thought image, which is the final render.
 
 Proof image storage:
 
@@ -233,6 +234,7 @@ Implemented locally on 2026-11-27:
 - The U1 action starts a 10-credit Meshy cartoon/four-color conversion; further checks poll the same task. Unknown submissions require support reconciliation, never automatic resubmission. Normalization compares the reopened painted 3MF geometry to its approved supplier reference and measures the matched/classified body faces. Surface-preserving retessellation is supported by a full symmetric adaptive 0.25 mm surface bound; body height must remain within 0.05 mm of 152 mm. Changed shape/body proportions require a new reviewed body assembly. Raw returned files remain reviewable/correctable when normalization fails.
 - The supplier ZIP contains one selected production file and its dimensioned job sheet. Download tickets expire after 60 seconds, are single-use, and recheck live reviews; production start uses the same gate. Studio originals are separate. Accepting a figurine no longer builds the old mixed ZIP. Legacy repair/remesh actions are retired; historical files remain reviewable.
 - New Chibi builds run flat lighting before a fresh Meshy prototype/build. A prototype generated from different pixels is not reused for that build. Existing completed models are not silently regenerated.
+- If flat lighting fails (a Vertex error, for example), the paid build does not fail. It continues from the original approved image, and from the stored prototype when there is one, the same path builds took before flat lighting existed. The job records `figurineGeneration.flatLighting.status: "fallback_original_image"` with the error, and Functions logs show `outcome: "fallback_original_image"`. The operator should check four-color conversion more carefully on those jobs.
 
 Deployment and owner browser/visual validation remain separate from local implementation. For U1 review, inspect eyes, color boundaries, actual filament assignments and support placement in the slicer before approving the painted file; package release does not start the physical printer.
 

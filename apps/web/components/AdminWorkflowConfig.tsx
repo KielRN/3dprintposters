@@ -954,6 +954,23 @@ export function AdminWorkflowConfig({
                   }
                 />
               </label>
+              {style.proofMode === "generated_options" &&
+              style.proofRendering === "realistic_person" ? (
+                <label className="mt-4 grid gap-2 text-sm font-bold">
+                  Outfit (replaces the customer&apos;s clothing; leave empty to
+                  keep their own)
+                  <textarea
+                    className="min-h-24 rounded-lg border border-black/15 px-3 py-3 text-sm font-normal leading-6 focus:outline-none focus:ring-2 focus:ring-[var(--teal)]/60"
+                    value={style.proofOutfit ?? ""}
+                    placeholder="e.g. a classic navy-blue police officer uniform: ..."
+                    onChange={(event) =>
+                      updateStyle(index, {
+                        proofOutfit: event.target.value || undefined,
+                      })
+                    }
+                  />
+                </label>
+              ) : null}
               <div className="mt-4 grid gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-sm font-bold">

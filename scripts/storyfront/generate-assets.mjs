@@ -1,8 +1,9 @@
 // Storyfront asset generator — chat 2 of the 2026-07-09 storyfront revamp.
 //
 // Generates the 16 marketing images for apps/web/public/storyfront/ with the
-// same Vertex/Gemini connection shape as apps/functions/src/aiProvider.ts
-// (gemini-3-pro-image, template reference image first, 2K interactions route),
+// same Vertex AI connection shape as apps/functions/src/aiProvider.ts
+// (gemini-3-pro-image, template reference image first, 2K Vertex
+// generateContent with imageConfig),
 // pulling the live style templates from Storage so style cards match what
 // customers actually receive.
 //
@@ -14,11 +15,13 @@
 //   node scripts/storyfront/generate-assets.mjs status
 //   --- after Elliot approves the contact sheet ---
 //   node scripts/storyfront/generate-assets.mjs convert         # WebP + manifest.json into apps/web/public/storyfront/
+//   node scripts/storyfront/generate-assets.mjs convert --only card-chibi_police   # one asset, merged into manifest.json
 //   node scripts/storyfront/generate-assets.mjs upload-plates   # PNG masters to Storage admin/scene-plates/
 //
-// Secrets: reads VERTEX_API_KEY (fallback GOOGLE_API_KEY/GEMINI_API_KEY) from
-// the process env, apps/functions/.env, apps/functions/.secret.local, or the
-// root .env. The value is held in memory only and never printed or logged.
+// Secrets: reads VERTEX_API_KEY from the process env, apps/functions/.env,
+// apps/functions/.secret.local, or the root .env. The value is held in memory
+// only and never printed or logged. Vertex AI only: no Gemini Developer API
+// route or AI Studio key (DECISIONS.md 2026-12-28, no Gemini prepaid).
 
 import { mkdir, readFile, writeFile, appendFile, access, copyFile } from "node:fs/promises";
 import path from "node:path";
@@ -42,12 +45,8 @@ const logPath = path.join(
 );
 
 const model = process.env.VERTEX_IMAGE_MODEL ?? "gemini-3-pro-image";
-const interactionsBaseUrl =
-  process.env.GEMINI_INTERACTIONS_BASE_URL ??
-  "https://generativelanguage.googleapis.com/v1beta/interactions";
-const vertexExpressBaseUrl = (
-  process.env.VERTEX_EXPRESS_BASE_URL ?? "https://aiplatform.googleapis.com/v1"
-).replace(/\/$/, "");
+// Fixed host on purpose: no env override can point image calls at another API.
+const vertexExpressBaseUrl = "https://aiplatform.googleapis.com/v1";
 const projectId = process.env.GCLOUD_PROJECT ?? "app-3dprintyou-dev";
 const bucketName =
   process.env.APP_STORAGE_BUCKET ?? "app-3dprintyou-dev.firebasestorage.app";
@@ -269,6 +268,42 @@ const specs = [
       ),
     ],
     alt: "Friendly chibi figurine of a woman in a terracotta cardigan standing full body on a warm cream studio field",
+  },
+  {
+    id: "card-chibi_police",
+    outPath: "cards/chibi_police.webp",
+    w: 1600,
+    h: 820,
+    aspect: "21:9",
+    crop: "west",
+    budgetKB: 150,
+    styleRef: null,
+    kind: "card",
+    prompts: [
+      joinPrompt(
+        "Create a full-body chibi figurine character of a completely fictional adult police officer who does not resemble any real person: short dark brown hair, a friendly confident smile, wearing a classic navy-blue police uniform: a long-sleeve navy uniform shirt with shoulder epaulets, a plain polished gold shield badge on the left chest, a navy tie, a black duty belt with a few simple closed pouches, a small black radio on one shoulder, navy uniform trousers, polished black shoes, and a navy peaked police cap with a glossy black visor and a plain gold cap badge. The uniform carries no words, letters, numbers, or real agency insignia.",
+        "Style: a smooth vinyl-toy chibi collectible: oversized head, compact rounded body, simplified expressive face, clean silhouette, broad smooth color regions, and a matte toy finish.",
+        CARD_COMPO,
+        NO_CROP,
+        CAM_FRIEND,
+        CARD_BG,
+        PALETTE,
+        FORM_LIGHT,
+        NO_TEXT,
+      ),
+      joinPrompt(
+        "Create a full-body chibi vinyl-toy character of an invented, generic friendly adult police officer (a fictional illustration, not a real person): short brown hair, warm smile, navy uniform shirt and tie, plain gold badge, black duty belt, navy trousers, black shoes, and a navy peaked cap with a plain gold cap badge. No lettering anywhere on the uniform.",
+        "Style: smooth collectible chibi toy with an oversized head, rounded simplified body, and matte finish.",
+        CARD_COMPO,
+        NO_CROP,
+        CAM_FRIEND,
+        CARD_BG,
+        PALETTE,
+        FORM_LIGHT,
+        NO_TEXT,
+      ),
+    ],
+    alt: "Friendly chibi police officer figurine in a navy uniform, peaked cap, and gold badge standing full body on a warm cream studio field",
   },
   {
     id: "card-heroic_fantasy_male",
@@ -803,8 +838,6 @@ async function loadApiKey() {
       path.join(repoRoot, "apps", "functions", ".secret.local"),
     ],
     ["root .env", "VERTEX_API_KEY", path.join(repoRoot, ".env")],
-    ["root .env", "GOOGLE_API_KEY", path.join(repoRoot, ".env")],
-    ["root .env", "GEMINI_API_KEY", path.join(repoRoot, ".env")],
   ];
 
   for (const [label, name, filePath] of candidates) {
@@ -818,7 +851,7 @@ async function loadApiKey() {
   }
 
   throw new Error(
-    "No API key found. Expected VERTEX_API_KEY (or GOOGLE_API_KEY/GEMINI_API_KEY) in the process env, apps/functions/.env, apps/functions/.secret.local, or the root .env.",
+    "No API key found. Expected VERTEX_API_KEY in the process env, apps/functions/.env, apps/functions/.secret.local, or the root .env.",
   );
 }
 
@@ -928,55 +961,41 @@ async function loadReferenceBuffer(entry) {
 }
 
 // ---------------------------------------------------------------------------
-// Vertex/Gemini requests — interactions route first (production 2K shape),
-// Vertex Express generateContent as the fallback route.
+// Vertex AI requests — generateContent with imageConfig (2K, JPEG), the same
+// shape as apps/functions/src/aiProvider.ts.
 // ---------------------------------------------------------------------------
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function extractInteractionsImage(payload) {
-  const top = payload.output_image ?? payload.outputImage;
-  if (top?.data) {
-    return { mimeType: top.mime_type ?? top.mimeType ?? "image/jpeg", data: top.data };
-  }
-  for (const step of payload.steps ?? []) {
-    for (const item of step.content ?? []) {
-      if (item.type === "image" && item.data) {
-        return { mimeType: item.mime_type ?? item.mimeType ?? "image/jpeg", data: item.data };
-      }
-    }
-  }
-  return null;
-}
-
-function extractInteractionsText(payload) {
-  const texts = [];
-  for (const step of payload.steps ?? []) {
-    for (const item of step.content ?? []) {
-      if (item.type === "text" && item.text) texts.push(item.text);
-    }
-  }
-  return texts.join("\n").slice(0, 500);
-}
-
+// gemini-3-pro-image returns interim draft images (thought: true, about 1K)
+// before the final render; take the last non-thought image.
 function extractGenerateContentImage(payload) {
   if (payload.promptFeedback?.blockReason) {
     const error = new Error(`blocked: ${payload.promptFeedback.blockReason}`);
     error.safetyBlocked = true;
     throw error;
   }
+  const images = [];
   for (const candidate of payload.candidates ?? []) {
     for (const part of candidate.content?.parts ?? []) {
       const inline = part.inlineData ?? part.inline_data;
-      const data = inline?.data;
-      if (data) {
-        return { mimeType: inline.mimeType ?? inline.mime_type ?? "image/png", data };
+      if (inline?.data) {
+        images.push({
+          thought: part.thought === true,
+          mimeType: inline.mimeType ?? inline.mime_type ?? "image/png",
+          data: inline.data,
+        });
       }
     }
+  }
+  const chosen = images.filter((image) => !image.thought).at(-1) ?? images.at(-1);
+  if (chosen) {
+    return { mimeType: chosen.mimeType, data: chosen.data };
   }
   const finishReason = payload.candidates?.[0]?.finishReason ?? "no image";
   const text = (payload.candidates ?? [])
     .flatMap((candidate) => candidate.content?.parts ?? [])
+    .filter((part) => !part.thought)
     .map((part) => part.text)
     .filter(Boolean)
     .join(" ")
@@ -986,53 +1005,7 @@ function extractGenerateContentImage(payload) {
   throw error;
 }
 
-async function requestInteractionsImage({ apiKey, promptText, referenceImages, aspect }) {
-  const input = [
-    { type: "text", text: promptText },
-    ...referenceImages.map((ref) => ({
-      type: "image",
-      mime_type: ref.mimeType,
-      data: ref.buffer.toString("base64"),
-    })),
-  ];
-  const response = await fetch(interactionsBaseUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({
-      model,
-      input,
-      response_format: {
-        type: "image",
-        mime_type: "image/jpeg",
-        aspect_ratio: aspect,
-        image_size: "2K",
-      },
-    }),
-  });
-
-  if (!response.ok) {
-    const body = (await response.text().catch(() => "")).slice(0, 600);
-    const error = new Error(`interactions HTTP ${response.status}: ${body}`);
-    error.httpStatus = response.status;
-    error.safetyBlocked =
-      response.status === 400 && /safety|blocked|prohibited/i.test(body);
-    throw error;
-  }
-
-  const payload = await response.json();
-  const image = extractInteractionsImage(payload);
-  if (!image) {
-    const text = extractInteractionsText(payload);
-    const error = new Error(
-      `interactions returned no image (status: ${payload.status ?? "?"})${text ? ` text: ${text}` : ""}`,
-    );
-    error.safetyBlocked = /safety|blocked|prohibited|can't|cannot/i.test(text);
-    throw error;
-  }
-  return { ...image, route: "interactions" };
-}
-
-async function requestGenerateContentImage({ apiKey, promptText, referenceImages }) {
+async function requestGenerateContentImage({ apiKey, promptText, referenceImages, aspect }) {
   const endpoint = `${vertexExpressBaseUrl}/publishers/google/models/${encodeURIComponent(model)}:generateContent?${new URLSearchParams({ key: apiKey })}`;
   const response = await fetch(endpoint, {
     method: "POST",
@@ -1049,7 +1022,15 @@ async function requestGenerateContentImage({ apiKey, promptText, referenceImages
           ],
         },
       ],
-      generationConfig: { candidateCount: 1, responseModalities: ["TEXT", "IMAGE"] },
+      generationConfig: {
+        candidateCount: 1,
+        responseModalities: ["TEXT", "IMAGE"],
+        imageConfig: {
+          aspectRatio: aspect,
+          imageSize: "2K",
+          imageOutputOptions: { mimeType: "image/jpeg" },
+        },
+      },
       safetySettings: [
         "HARM_CATEGORY_HATE_SPEECH",
         "HARM_CATEGORY_HARASSMENT",
@@ -1067,10 +1048,12 @@ async function requestGenerateContentImage({ apiKey, promptText, referenceImages
     const body = (await response.text().catch(() => "")).slice(0, 600);
     const error = new Error(`generateContent HTTP ${response.status}: ${body}`);
     error.httpStatus = response.status;
+    error.safetyBlocked =
+      response.status === 400 && /safety|blocked|prohibited/i.test(body);
     throw error;
   }
 
-  return { ...extractGenerateContentImage(await response.json()), route: "generateContent" };
+  return { ...extractGenerateContentImage(await response.json()), route: "vertex-generateContent" };
 }
 
 let lastRequestAt = 0;
@@ -1081,8 +1064,8 @@ async function throttle() {
 }
 
 // One image with retry/backoff/variant policy (assets.md §3 gotchas):
-// serialized requests, exponential backoff on 429/5xx, prompt-variant rotation
-// on safety blocks, and route fallback on interactions auth/route failures.
+// serialized requests, exponential backoff on 429/5xx, and prompt-variant
+// rotation on safety blocks. Other errors stop the asset.
 async function generateOne({ apiKey, spec, refsIndex }) {
   const referenceImages = [];
   if (spec.styleRef) {
@@ -1109,7 +1092,6 @@ async function generateOne({ apiKey, spec, refsIndex }) {
   const attempts = [];
   let variantIndex = 0;
   let backoffSeconds = 30;
-  let routeFallback = false;
 
   for (let attempt = 1; attempt <= 8; attempt += 1) {
     const promptText = spec.prompts[Math.min(variantIndex, spec.prompts.length - 1)];
@@ -1117,9 +1099,7 @@ async function generateOne({ apiKey, spec, refsIndex }) {
     const startedAt = Date.now();
     try {
       const request = { apiKey, promptText, referenceImages, aspect: spec.aspect };
-      const image = routeFallback
-        ? await requestGenerateContentImage(request)
-        : await requestInteractionsImage(request);
+      const image = await requestGenerateContentImage(request);
 
       const pngBuffer = await sharp(Buffer.from(image.data, "base64")).png().toBuffer();
       const meta = await sharp(pngBuffer).metadata();
@@ -1146,7 +1126,7 @@ async function generateOne({ apiKey, spec, refsIndex }) {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const status = error?.httpStatus;
-      attempts.push(`attempt ${attempt} [${routeFallback ? "generateContent" : "interactions"}, variant ${Math.min(variantIndex, spec.prompts.length - 1)}]: ${message.slice(0, 240)}`);
+      attempts.push(`attempt ${attempt} [variant ${Math.min(variantIndex, spec.prompts.length - 1)}]: ${message.slice(0, 240)}`);
       console.warn(`  ${spec.id}: ${message.slice(0, 200)}`);
 
       if (status === 429 || (status >= 500 && status < 600)) {
@@ -1155,17 +1135,9 @@ async function generateOne({ apiKey, spec, refsIndex }) {
         backoffSeconds = Math.min(backoffSeconds * 2, 240);
       } else if (error?.safetyBlocked) {
         variantIndex += 1; // rephrase per assets.md §3
-        if (variantIndex >= spec.prompts.length && routeFallback) break;
-        if (variantIndex >= spec.prompts.length) {
-          routeFallback = true;
-          variantIndex = 0;
-        }
-      } else if (!routeFallback && (status === 400 || status === 401 || status === 403 || status === 404)) {
-        routeFallback = true; // interactions route unavailable for this key/shape
-      } else if (routeFallback) {
-        break;
+        if (variantIndex >= spec.prompts.length) break;
       } else {
-        routeFallback = true;
+        break;
       }
     }
   }
@@ -1341,10 +1313,20 @@ ${tiles.filter((tile) => tile.spec.kind === kind).map(tileHtml).join("\n")}
   console.log(`Wrote ${sheetPath}`);
 }
 
-async function commandConvert() {
-  const manifest = {};
+async function commandConvert(argv) {
+  const { only } = parseArgs(argv);
+  const manifestPath = path.join(publicDir, "manifest.json");
+  // --only re-encodes just the named specs and merges them into the committed
+  // manifest, so adding one asset never re-encodes (and churns) the others.
+  const manifest = only
+    ? JSON.parse(await readFile(manifestPath, "utf8"))
+    : {};
   const qualitySteps = [82, 76, 70, 64, 58, 52];
-  for (const spec of specs) {
+  const queue = specs.filter((spec) => !only || only.has(spec.id));
+  if (only && queue.length === 0) {
+    throw new Error(`Nothing matches --only; valid ids: ${specs.map((s) => s.id).join(", ")}`);
+  }
+  for (const spec of queue) {
     const rawPath = path.join(rawDir, `${spec.id}.png`);
     if (!(await fileExists(rawPath))) {
       throw new Error(`Missing raw PNG for ${spec.id}; generate it first.`);
@@ -1372,7 +1354,7 @@ async function commandConvert() {
     manifest[spec.outPath] = { w: spec.w, h: spec.h, alt: spec.alt };
   }
   await writeFile(
-    path.join(publicDir, "manifest.json"),
+    manifestPath,
     `${JSON.stringify(manifest, null, 2)}\n`,
     "utf8",
   );
@@ -1415,7 +1397,7 @@ const commands = {
   generate: () => commandGenerate(commandArgs),
   sheet: () => commandSheet(),
   status: () => commandStatus(),
-  convert: () => commandConvert(),
+  convert: () => commandConvert(commandArgs),
   "upload-plates": () => commandUploadPlates(),
 };
 

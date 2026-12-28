@@ -24,6 +24,8 @@ export type PosterGenerationInput = {
   stylePrompt?: string;
   proofMode?: WorkflowProofMode;
   proofRendering?: WorkflowProofRendering;
+  // realistic_person only: replaces the customer's own clothing.
+  proofOutfit?: string;
   referenceImages?: WorkflowStyleReferenceImage[];
 };
 
@@ -64,9 +66,11 @@ const defaultSourceImageByteLimit = 8 * 1024 * 1024;
 const defaultReferenceImageByteLimit = 5 * 1024 * 1024;
 const defaultProofGenerationCount = 1;
 const maxProofGenerationCount = 4;
+// Every image call goes to Vertex AI (aiplatform.googleapis.com, Cloud
+// Billing). The Gemini Developer API is never called: it bills AI Studio
+// Prepay and returns HTTP 402 at a $0 balance (DECISIONS.md 2026-12-28).
 const vertexExpressBaseUrl = "https://aiplatform.googleapis.com/v1";
-const geminiInteractionsBaseUrl =
-  "https://generativelanguage.googleapis.com/v1beta/interactions";
+const vertexRequestRoute = "direct-gcp-vertex-gemini-express";
 
 type VertexGenerateContentResponse = {
   candidates?: Array<{
@@ -77,7 +81,6 @@ type VertexGenerateContentResponse = {
   }>;
   modelVersion?: string;
   requestRoute?: string;
-  interactionId?: string;
   promptFeedback?: {
     blockReason?: string;
   };
@@ -85,6 +88,9 @@ type VertexGenerateContentResponse = {
 
 type VertexPart = {
   text?: string;
+  // gemini-3-pro-image thinks with interim draft images (about 1K) before
+  // the final render; those parts carry thought: true.
+  thought?: boolean;
   inlineData?: VertexInlineData;
   inline_data?: {
     mime_type?: string;
@@ -121,36 +127,6 @@ type VertexRequestReferenceImage = {
   id: string;
   mimeType: "image/jpeg" | "image/png";
   imageBuffer: Buffer;
-};
-
-type VertexInteractionsResponseFormat = {
-  type: "image";
-  mime_type: "image/jpeg";
-  aspect_ratio?: string;
-  image_size?: string;
-};
-
-type VertexInteractionsResponse = {
-  id?: string;
-  status?: string;
-  model?: string;
-  output_image?: VertexInteractionsImageOutput;
-  outputImage?: VertexInlineData;
-  steps?: Array<{
-    type?: string;
-    content?: VertexInteractionsContentItem[];
-  }>;
-};
-
-type VertexInteractionsImageOutput = {
-  mime_type?: string;
-  mimeType?: string;
-  data?: string;
-};
-
-type VertexInteractionsContentItem = VertexInteractionsImageOutput & {
-  type?: string;
-  text?: string;
 };
 
 export function buildReferenceImageGenerationMetadata(
@@ -352,7 +328,7 @@ class VertexGeminiPosterAiProvider implements PosterAiProvider {
       .map((result) => result.modelVersion)
       .filter((modelVersion): modelVersion is string => Boolean(modelVersion));
     const requestRoute =
-      generationResults[0]?.requestRoute ?? "direct-gcp-vertex-gemini-express";
+      generationResults[0]?.requestRoute ?? vertexRequestRoute;
 
     return {
       provider: "vertex-gemini-direct",
@@ -522,8 +498,7 @@ async function generateTemplateFaceSwapProof(swap: {
     generatedImagePaths: [outputStoragePath],
     metadata: {
       model: swap.model,
-      route:
-        vertexResponse.requestRoute ?? "direct-gcp-vertex-gemini-express",
+      route: vertexResponse.requestRoute ?? vertexRequestRoute,
       outputMimeType,
       outputMimeTypes: [outputMimeType],
       proofGenerationCount: 1,
@@ -540,7 +515,7 @@ async function generateTemplateFaceSwapProof(swap: {
         ? { modelVersion: vertexResponse.modelVersion }
         : {}),
       notes: [
-        `Generated through the ${vertexResponse.requestRoute ?? "direct-gcp-vertex-gemini-express"} provider route in template_face_swap proof mode.`,
+        `Generated through the ${vertexResponse.requestRoute ?? vertexRequestRoute} provider route in template_face_swap proof mode.`,
         "The style template reference image was edited to carry the customer's facial identity; costume, pose, and detail were preserved.",
         ...(templateDimensions
           ? [
@@ -698,10 +673,20 @@ export function buildFigurineProofPrompt(input: PosterGenerationInput): string {
   // stay a clean realistic person. Validated 2026-07-08 — a style prompt alone
   // cannot override the stylized scaffold, hence this separate branch.
   if (input.proofRendering === "realistic_person") {
+    // An outfit style (e.g. Chibi police) swaps only the clothing lines; the
+    // no-outfit prompt stays byte-identical for Chibi male/female.
+    const proofOutfit = input.proofOutfit?.trim();
     return [
       "Create a clean, realistic full-body studio portrait of the person in the uploaded photo, as the proof image for a personalized 3D printed figurine. The later 3D step handles all character stylization, so this proof must stay a realistic person, never a stylized, cartoon, or figurine character.",
-      "Preserve the person's identity exactly: face, head shape, skin tone, hairstyle, facial hair (beard, mustache, stubble) exactly as in the photo, glasses if present, body build, and their actual clothing.",
-      "If parts of the outfit are not visible in the photo, complete them naturally with matching pieces (pants and shoes that fit the visible outfit) so the person is fully dressed head to toe.",
+      ...(proofOutfit
+        ? [
+            "Preserve the person's identity exactly: face, head shape, skin tone, hairstyle, facial hair (beard, mustache, stubble) exactly as in the photo, glasses if present, and body build.",
+            `Outfit: replace the person's own clothing entirely, head to toe, with ${proofOutfit} Only the clothing changes; nothing from the photo's clothing remains, and the person's identity stays exactly as in the photo.`,
+          ]
+        : [
+            "Preserve the person's identity exactly: face, head shape, skin tone, hairstyle, facial hair (beard, mustache, stubble) exactly as in the photo, glasses if present, body build, and their actual clothing.",
+            "If parts of the outfit are not visible in the photo, complete them naturally with matching pieces (pants and shoes that fit the visible outfit) so the person is fully dressed head to toe.",
+          ]),
       `Selected figurine style: ${selectedStyle}.`,
       ...(stylePrompt ? [`Style prompt: ${stylePrompt}`] : []),
       "Pose: standing tall in a confident, relaxed pose, front-facing, shoulders back, slight natural smile, arms relaxed and slightly away from the torso with both hands visible, feet flat on an invisible ground plane.",
@@ -877,49 +862,40 @@ function normalizeVertexModelResource(model: string): string {
   return `publishers/google/models/${trimmedModel}`;
 }
 
+// The host is fixed on purpose: no env override can point image calls at
+// another API.
 function buildVertexGenerateContentEndpoint(
   model: string,
   apiKey: string,
 ): string {
-  const baseUrl = (
-    process.env.VERTEX_EXPRESS_BASE_URL ?? vertexExpressBaseUrl
-  ).replace(/\/$/, "");
   const modelResource = normalizeVertexModelResource(model)
     .split("/")
     .map(encodeURIComponent)
     .join("/");
   const params = new URLSearchParams({ key: apiKey });
 
-  return `${baseUrl}/${modelResource}:generateContent?${params.toString()}`;
+  return `${vertexExpressBaseUrl}/${modelResource}:generateContent?${params.toString()}`;
 }
 
-function buildVertexInteractionsEndpoint(): string {
-  return (process.env.GEMINI_INTERACTIONS_BASE_URL ?? geminiInteractionsBaseUrl)
-    .replace(/\/$/, "");
-}
-
-export function buildVertexInteractionsResponseFormat(
-  imageConfig: Record<string, string> | undefined,
-): VertexInteractionsResponseFormat | null {
-  const aspectRatio =
-    imageConfig?.aspectRatio ?? process.env.VERTEX_IMAGE_ASPECT_RATIO;
-  const imageSize = imageConfig?.imageSize;
-  if (!aspectRatio && !imageSize) {
-    return null;
-  }
-
-  return {
-    type: "image",
-    mime_type: "image/jpeg",
-    ...(aspectRatio ? { aspect_ratio: aspectRatio } : {}),
-    ...(imageSize ? { image_size: imageSize } : {}),
-  };
-}
-
-export function buildVertexImageGenerationConfig(): Record<string, unknown> {
+// Calls without imageConfig keep the original request shape. With
+// imageConfig (aspectRatio and/or imageSize, e.g. "2K"), Vertex honors the
+// size and aspect, and the output is JPEG to keep 2K images small for the
+// Meshy/Hi3D inline limits. Measured 2026-12-28 on gemini-3-pro-image:
+// 4:5 + 2K returns a 1856x2304 final image.
+export function buildVertexImageGenerationConfig(
+  imageConfig?: Record<string, string>,
+): Record<string, unknown> {
   return {
     candidateCount: 1,
     responseModalities: ["TEXT", "IMAGE"],
+    ...(imageConfig && Object.keys(imageConfig).length > 0
+      ? {
+          imageConfig: {
+            ...imageConfig,
+            imageOutputOptions: { mimeType: "image/jpeg" },
+          },
+        }
+      : {}),
   };
 }
 
@@ -932,17 +908,7 @@ export async function generateVertexImage(input: {
   sourceMimeType: string;
   referenceImages?: VertexRequestReferenceImage[];
 }): Promise<VertexGenerateContentResponse> {
-  const interactionsResponseFormat = buildVertexInteractionsResponseFormat(
-    input.imageConfig,
-  );
-  if (interactionsResponseFormat) {
-    return generateVertexInteractionsImage({
-      ...input,
-      responseFormat: interactionsResponseFormat,
-    });
-  }
-
-  const generationConfig = buildVertexImageGenerationConfig();
+  const generationConfig = buildVertexImageGenerationConfig(input.imageConfig);
 
   const response = await fetch(
     buildVertexGenerateContentEndpoint(input.model, input.apiKey),
@@ -998,136 +964,7 @@ export async function generateVertexImage(input: {
 
   return {
     ...((await response.json()) as VertexGenerateContentResponse),
-    requestRoute: "direct-gcp-vertex-gemini-express",
-  };
-}
-
-async function generateVertexInteractionsImage(input: {
-  apiKey: string;
-  model: string;
-  promptText: string;
-  sourceImageBuffer: Buffer;
-  sourceMimeType: string;
-  referenceImages?: VertexRequestReferenceImage[];
-  responseFormat: VertexInteractionsResponseFormat;
-}): Promise<VertexGenerateContentResponse> {
-  const response = await fetch(buildVertexInteractionsEndpoint(), {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": input.apiKey,
-    },
-    body: JSON.stringify({
-      model: input.model,
-      input: buildVertexInteractionsInput({
-        promptText: input.promptText,
-        sourceImageBuffer: input.sourceImageBuffer,
-        sourceMimeType: input.sourceMimeType,
-        referenceImages: input.referenceImages,
-      }),
-      response_format: input.responseFormat,
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error(
-      `Gemini Interactions request failed with HTTP ${response.status}: ${await readErrorBody(response)}`,
-    );
-  }
-
-  return normalizeVertexInteractionsResponse(
-    (await response.json()) as VertexInteractionsResponse,
-  );
-}
-
-function buildVertexInteractionsInput(input: {
-  promptText: string;
-  sourceImageBuffer: Buffer;
-  sourceMimeType: string;
-  referenceImages?: VertexRequestReferenceImage[];
-}): Array<{
-  type: "text" | "image";
-  text?: string;
-  mime_type?: string;
-  data?: string;
-}> {
-  return [
-    {
-      type: "text",
-      text: input.promptText,
-    },
-    {
-      type: "image",
-      mime_type: input.sourceMimeType,
-      data: input.sourceImageBuffer.toString("base64"),
-    },
-    ...(input.referenceImages ?? []).map((referenceImage) => ({
-      type: "image" as const,
-      mime_type: referenceImage.mimeType,
-      data: referenceImage.imageBuffer.toString("base64"),
-    })),
-  ];
-}
-
-function normalizeVertexInteractionsResponse(
-  response: VertexInteractionsResponse,
-): VertexGenerateContentResponse {
-  const parts: VertexPart[] = [];
-  const topLevelImage = normalizeInteractionsImageOutput(
-    response.output_image ?? response.outputImage,
-  );
-  if (topLevelImage?.data) {
-    parts.push({ inlineData: topLevelImage });
-  }
-
-  for (const contentItem of extractInteractionsContentItems(response)) {
-    if (contentItem.type === "image" && contentItem.data) {
-      parts.push({
-        inlineData: {
-          mimeType: contentItem.mime_type ?? contentItem.mimeType,
-          data: contentItem.data,
-        },
-      });
-    } else if (contentItem.type === "text" && contentItem.text) {
-      parts.push({ text: contentItem.text });
-    }
-  }
-
-  return {
-    candidates: [
-      {
-        content: {
-          parts,
-        },
-        ...(response.status && response.status !== "completed"
-          ? { finishReason: response.status }
-          : {}),
-      },
-    ],
-    modelVersion: response.model,
-    requestRoute: "direct-gemini-interactions",
-    interactionId: response.id,
-  };
-}
-
-function extractInteractionsContentItems(
-  response: VertexInteractionsResponse,
-): VertexInteractionsContentItem[] {
-  return response.steps?.flatMap((step) => step.content ?? []) ?? [];
-}
-
-function normalizeInteractionsImageOutput(
-  output: VertexInteractionsImageOutput | VertexInlineData | undefined,
-): VertexInlineData | undefined {
-  if (!output?.data) {
-    return undefined;
-  }
-  const mimeType =
-    "mime_type" in output ? output.mime_type : output.mimeType;
-
-  return {
-    mimeType,
-    data: output.data,
+    requestRoute: vertexRequestRoute,
   };
 }
 
@@ -1149,14 +986,23 @@ export function extractGeneratedImage(
     );
   }
 
-  for (const part of extractResponseParts(response)) {
+  // gemini-3-pro-image returns interim draft images (thought: true, about 1K)
+  // before the final render. Take the last non-thought image: at 2K that is
+  // the 1856x2304 render, while the first image part is a 928x1152 draft.
+  // A thought draft is used only when no final image came back.
+  const images = extractResponseParts(response).flatMap((part) => {
     const inlineData = normalizeInlineData(part);
-    if (inlineData?.data) {
-      return {
-        mimeType: inlineData.mimeType,
-        data: inlineData.data,
-      };
-    }
+    return inlineData?.data
+      ? [{ thought: part.thought === true, inlineData }]
+      : [];
+  });
+  const chosen =
+    images.filter((image) => !image.thought).at(-1) ?? images.at(-1);
+  if (chosen?.inlineData.data) {
+    return {
+      mimeType: chosen.inlineData.mimeType,
+      data: chosen.inlineData.data,
+    };
   }
 
   const finishReason = response.candidates?.[0]?.finishReason;

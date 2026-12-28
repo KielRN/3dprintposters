@@ -129,6 +129,11 @@ export type WorkflowStyleConfig = {
   proofMode: WorkflowProofMode;
   // Only meaningful for proofMode "generated_options"; absent means "stylized".
   proofRendering?: WorkflowProofRendering;
+  // Only meaningful for proofRendering "realistic_person". When set, the
+  // Vertex person render dresses the customer in this outfit instead of
+  // keeping their own clothing (e.g. Chibi police). Absent keeps the
+  // customer's clothing and leaves the prompt byte-identical.
+  proofOutfit?: string;
   generationWorkflow: WorkflowGenerationWorkflow;
   // Set only when generationWorkflow is "direct_multi_image_to_3d"; validated
   // against directMultiImageProviderCatalog during normalization.
@@ -247,6 +252,37 @@ export const approvedChibiPhotoFemaleStyle: WorkflowStyleConfig = {
   referenceImages: [],
 };
 
+// Chibi police mirrors the Chibi male realistic_person + Creative Lab path;
+// only the outfit changes. No words, numbers, or real agency insignia: raised
+// text prints poorly and the figurine must not claim a real department.
+export const chibiPoliceOutfitPrompt = [
+  "a classic navy-blue police officer uniform: a long-sleeve navy uniform shirt neatly tucked in, with shoulder epaulets, two buttoned chest pockets, and a plain polished gold shield badge on the left chest;",
+  "a plain navy shoulder patch with no lettering; a navy tie;",
+  "navy uniform trousers with a sharp crease;",
+  "a black duty belt with a silver buckle, a few simple closed pouches, and a handcuff case, with no firearm;",
+  "a small black radio clipped to one shoulder;",
+  "polished black uniform shoes;",
+  "and a navy peaked police cap with a glossy black visor and a plain gold cap badge, sitting high enough that the full face and hairline stay visible.",
+  "The person's own hairstyle and hair length stay exactly as in the photo and are worn the same way: hair that is down in the photo stays down and visible below the cap, never tucked up, tied back, or shortened.",
+  "The uniform carries no words, letters, numbers, department names, or real agency insignia.",
+].join(" ");
+
+// Dev-only (2026-12-28): ships disabled in checked-in defaults; the dev seed
+// (seed-chibi-police-workflow.mjs) enables it in app-3dprintyou-dev.
+export const approvedChibiPoliceStyle: WorkflowStyleConfig = {
+  id: "chibi_police",
+  label: "Chibi police",
+  productType: "figurine",
+  proofMode: "generated_options",
+  proofRendering: "realistic_person",
+  proofOutfit: chibiPoliceOutfitPrompt,
+  generationWorkflow: "creative_lab_figure",
+  prompt:
+    "The subject is a proud police officer; preserve their facial hair (beard, mustache, stubble, or clean-shaven), hairstyle, and hair length exactly as in the photo.",
+  enabled: false,
+  referenceImages: [],
+};
+
 const defaultStyles: WorkflowStyleConfig[] = [
   {
     id: "creative_lab_figure",
@@ -263,6 +299,7 @@ const defaultStyles: WorkflowStyleConfig[] = [
   approvedChibiFemaleStyle,
   approvedChibiPhotoMaleStyle,
   approvedChibiPhotoFemaleStyle,
+  approvedChibiPoliceStyle,
   approvedHeroicFantasyMaleStyle,
   approvedHeroicFantasyFemaleStyle,
   {
@@ -318,6 +355,7 @@ const rawStyleSchema = z.object({
   productType: z.enum(["poster", "figurine"]).optional(),
   proofMode: z.enum(["generated_options", "template_face_swap"]).optional(),
   proofRendering: z.enum(["stylized", "realistic_person"]).optional(),
+  proofOutfit: z.string().trim().max(2000).optional(),
   generationWorkflow: z
     .enum(["creative_lab_figure", "direct_multi_image_to_3d"])
     .optional(),
@@ -803,6 +841,9 @@ function normalizeWorkflowStyle(
     proofMode: rawStyle.proofMode ?? "generated_options",
     ...(rawStyle.proofRendering === "realistic_person"
       ? { proofRendering: "realistic_person" as const }
+      : {}),
+    ...(rawStyle.proofRendering === "realistic_person" && rawStyle.proofOutfit
+      ? { proofOutfit: rawStyle.proofOutfit }
       : {}),
     generationWorkflow,
     ...(generationWorkflow === "direct_multi_image_to_3d"

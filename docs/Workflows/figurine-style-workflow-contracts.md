@@ -26,11 +26,12 @@ The saved admin config updated on 2026-12-22 has `proofGenerationCount: 4` and `
 | `chibi_female` | Chibi heroic fantasy female | Yes | **Yes** | `template_face_swap` | None | `creative_lab_figure` | Meshy Creative Lab | 1 | Meshy prototype concept |
 | `chibi_photo_male` | Chibi male | Yes | **Yes** | `generated_options` | `realistic_person` | `creative_lab_figure` | Meshy Creative Lab | 0 | Meshy prototype concept |
 | `chibi_photo_female` | Chibi female | Yes | **Yes** | `generated_options` | `realistic_person` | `creative_lab_figure` | Meshy Creative Lab | 0 | Meshy prototype concept |
+| `chibi_police` | Chibi police | Dev only (2026-12-28) | **No** (dev) | `generated_options` | `realistic_person` + `proofOutfit` | `creative_lab_figure` | Meshy Creative Lab | 0 | Meshy prototype concept |
 | `heroic_fantasy_male` | Heroic fantasy male | No | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `hitem3dv2.1` | 1 | Vertex swapped template image |
 | `heroic_fantasy_female` | Heroic fantasy female | No | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `scene-portraitv2.1` | 1 | Vertex swapped template image |
 | `emoji_avatar` | Emoji Avatar | No | **No** | `generated_options` | None | `creative_lab_figure` | Meshy Creative Lab if enabled | 0 | Vertex proof options unless changed |
 
-Checked-in defaults and the live `adminConfig/figurineWorkflow` doc in `app-3dprintyou` now both expose only the four **Launch: Yes** Chibi rows publicly, while keeping non-launch styles disabled/admin-only without deleting their historical IDs, reference images, or provider implementation. Use `npm --workspace apps/functions run seed:chibi-launch-visibility:dry-run` / `seed:chibi-launch-visibility` to inspect or reapply Chibi-only public visibility.
+Checked-in defaults and the live `adminConfig/figurineWorkflow` doc in `app-3dprintyou` now both expose only the four **Launch: Yes** Chibi rows publicly, while keeping non-launch styles disabled/admin-only without deleting their historical IDs, reference images, or provider implementation. Use `npm --workspace apps/functions run seed:chibi-launch-visibility:dry-run` / `seed:chibi-launch-visibility` to inspect or reapply Chibi-only public visibility. That script hides `chibi_police`; re-run `npm --workspace apps/functions run seed:chibi-police-workflow[:dry-run]` to show it again in dev. The police seed defaults to `app-3dprintyou-dev` and refuses production without `--allow-production`.
 
 ## Launch Catalog Decision
 
@@ -73,10 +74,11 @@ Styles: `chibi_figure`, `chibi_female`.
 
 ### Realistic Person Cleanup + Creative Lab
 
-Styles: `chibi_photo_male`, `chibi_photo_female`.
+Styles: `chibi_photo_male`, `chibi_photo_female`, and dev-only `chibi_police`.
 
 - There is no admin template/reference image.
 - Vertex/Gemini creates one internal realistic full-body cleanup render from the customer photo.
+- An optional `proofOutfit` (editable in `/admin` Workflow Controls as **Outfit**) replaces the customer's own clothing in that render. `chibi_police` uses it for a plain navy police uniform with no lettering, numbers, agency insignia, or firearm. Styles without it keep the customer's clothing, and their prompt is byte-identical to before. Meshy Creative Lab receives only the image, so the outfit must come from the Vertex render.
 - The customer does not review the internal cleanup render.
 - Meshy Creative Lab prototype performs the Chibi stylization and creates the single customer-reviewed concept.
 - Approval records the Meshy concept.

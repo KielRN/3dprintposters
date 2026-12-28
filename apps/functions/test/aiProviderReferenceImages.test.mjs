@@ -5,13 +5,15 @@ import {
   buildFigurineProofPrompt,
   buildReferenceImageGenerationMetadata,
   buildVertexImageGenerationConfig,
-  buildVertexInteractionsResponseFormat,
   buildVertexUserParts,
   nearestSupportedAspectRatio,
   readImageDimensions,
   resolveTemplateFaceSwapPrompt,
 } from "../lib/aiProvider.js";
-import { defaultTemplateFaceSwapPrompt } from "../lib/figurineWorkflowConfig.js";
+import {
+  approvedChibiPoliceStyle,
+  defaultTemplateFaceSwapPrompt,
+} from "../lib/figurineWorkflowConfig.js";
 
 test("Vertex user parts append style references after source image", () => {
   const parts = buildVertexUserParts({
@@ -94,25 +96,30 @@ test("nearest supported aspect ratio matches the exp-011 template shape", () => 
   assert.equal(nearestSupportedAspectRatio(2100, 900), "21:9");
 });
 
-test("Vertex generateContent config stays on the unconfigured fallback shape", () => {
+test("Vertex generateContent config stays on the original shape without imageConfig", () => {
   assert.deepEqual(buildVertexImageGenerationConfig(), {
+    candidateCount: 1,
+    responseModalities: ["TEXT", "IMAGE"],
+  });
+  assert.deepEqual(buildVertexImageGenerationConfig({}), {
     candidateCount: 1,
     responseModalities: ["TEXT", "IMAGE"],
   });
 });
 
-test("Gemini Interactions response format uses the validated 2K image fields", () => {
-  const responseFormat = buildVertexInteractionsResponseFormat({
-    aspectRatio: "4:5",
-    imageSize: "2K",
-  });
-
-  assert.deepEqual(responseFormat, {
-    type: "image",
-    mime_type: "image/jpeg",
-    aspect_ratio: "4:5",
-    image_size: "2K",
-  });
+test("Vertex generateContent config carries imageConfig with 2K JPEG output", () => {
+  assert.deepEqual(
+    buildVertexImageGenerationConfig({ aspectRatio: "4:5", imageSize: "2K" }),
+    {
+      candidateCount: 1,
+      responseModalities: ["TEXT", "IMAGE"],
+      imageConfig: {
+        aspectRatio: "4:5",
+        imageSize: "2K",
+        imageOutputOptions: { mimeType: "image/jpeg" },
+      },
+    },
+  );
 });
 
 test("image dimensions parse from PNG and JPEG headers", () => {
@@ -170,4 +177,45 @@ test("realistic_person proof rendering replaces the stylized figurine scaffold",
   assert.match(stylized, /figurine concept image/);
   assert.match(stylized, /plain white studio background/);
   assert.doesNotMatch(stylized, /realistic full-body studio portrait/);
+});
+
+test("realistic_person proofOutfit replaces the customer's clothing lines only", () => {
+  const baseInput = {
+    jobId: "job-1",
+    uid: "uid-1",
+    sourceImagePath: "uploads/uid-1/job-1/source.jpg",
+    proofRendering: "realistic_person",
+  };
+  const ownClothes = buildFigurineProofPrompt({
+    ...baseInput,
+    selectedStyle: "chibi_photo_male",
+    selectedStyleLabel: "Chibi male",
+    stylePrompt: "The subject is male.",
+  });
+  const police = buildFigurineProofPrompt({
+    ...baseInput,
+    selectedStyle: approvedChibiPoliceStyle.id,
+    selectedStyleLabel: approvedChibiPoliceStyle.label,
+    stylePrompt: approvedChibiPoliceStyle.prompt,
+    proofOutfit: approvedChibiPoliceStyle.proofOutfit,
+  });
+
+  assert.match(ownClothes, /body build, and their actual clothing\./);
+  assert.match(ownClothes, /If parts of the outfit are not visible/);
+  assert.doesNotMatch(ownClothes, /^Outfit:/m);
+
+  assert.match(
+    police,
+    /^Outfit: replace the person's own clothing entirely, head to toe, with a classic navy-blue police officer uniform/m,
+  );
+  assert.match(police, /glasses if present, and body build\./);
+  assert.doesNotMatch(police, /their actual clothing/);
+  assert.doesNotMatch(police, /If parts of the outfit are not visible/);
+  assert.match(police, /Selected figurine style: Chibi police\./);
+  assert.match(police, /neutral gray studio background/);
+  // Everything after the clothing lines is shared with the no-outfit prompt.
+  assert.equal(
+    police.split("\n").slice(-5).join("\n"),
+    ownClothes.split("\n").slice(-5).join("\n"),
+  );
 });

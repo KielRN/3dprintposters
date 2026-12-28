@@ -1161,6 +1161,7 @@ export const createGenerationJob = onCall(
         stylePrompt: workflowStyle.prompt,
         proofMode: workflowStyle.proofMode,
         proofRendering: workflowStyle.proofRendering,
+        proofOutfit: workflowStyle.proofOutfit,
         referenceImages: styleReferenceImages,
       });
       await markGenerationProgress({

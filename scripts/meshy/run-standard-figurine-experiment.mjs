@@ -392,14 +392,20 @@ function extractGeneratedImage(response) {
     );
   }
 
-  for (const part of extractResponseParts(response)) {
+  // gemini-3-pro-image returns interim draft images (thought: true, about 1K)
+  // before the final render; take the last non-thought image. Before
+  // 2026-12-28 this took the first image part, so 2K runs such as exp-025
+  // saved the 928x1152 draft instead of the 1856x2304 final.
+  const images = extractResponseParts(response).flatMap((part) => {
     const inlineData = normalizeInlineData(part);
-    if (inlineData?.data) {
-      return {
-        mimeType: inlineData.mimeType ?? "image/png",
-        data: inlineData.data,
-      };
-    }
+    return inlineData?.data ? [{ thought: part.thought === true, inlineData }] : [];
+  });
+  const chosen = images.filter((image) => !image.thought).at(-1) ?? images.at(-1);
+  if (chosen) {
+    return {
+      mimeType: chosen.inlineData.mimeType ?? "image/png",
+      data: chosen.inlineData.data,
+    };
   }
 
   const finishReason = response.candidates?.[0]?.finishReason;

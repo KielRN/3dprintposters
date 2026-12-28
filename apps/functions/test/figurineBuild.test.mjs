@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   claimFigurineBuildUpdate,
+  prepareFlatLightingOrFallback,
   requeueFigurineBuildUpdate,
   shouldQueueFigurineBuildOnPayment,
   shouldRunFigurineBuild,
@@ -164,5 +165,32 @@ test("figurinePreviewReadyForAssembly requires a ready preview with a GLB", asyn
       },
     }),
     true,
+  );
+});
+
+test("flat lighting failure falls back to the original image instead of failing the build", async () => {
+  const originalWarn = console.warn;
+  const warnings = [];
+  console.warn = (...args) => warnings.push(args);
+  try {
+    const fallback = await prepareFlatLightingOrFallback(async () => {
+      throw new Error("Vertex/Gemini request failed with HTTP 402: prepayment credits are depleted");
+    }, "job-1");
+    assert.deepEqual(fallback, {
+      flat: null,
+      fallbackError:
+        "Vertex/Gemini request failed with HTTP 402: prepayment credits are depleted",
+    });
+    assert.equal(warnings.length, 1);
+    assert.equal(warnings[0][1].outcome, "fallback_original_image");
+    assert.equal(warnings[0][1].jobId, "job-1");
+  } finally {
+    console.warn = originalWarn;
+  }
+
+  const asset = { storagePath: "print-files/uid/job-1/figurine/flat-lighting/a/b.jpg" };
+  assert.deepEqual(
+    await prepareFlatLightingOrFallback(async () => asset, "job-1"),
+    { flat: asset, fallbackError: null },
   );
 });

@@ -54,6 +54,10 @@ const cards: Record<
     description: "A friendly chibi likeness straight from her photo.",
     bannerTitle: "The Everyday Heroine",
   },
+  chibi_police: {
+    description: "Your favorite officer in full uniform, as a friendly chibi.",
+    bannerTitle: "The Chibi Officer",
+  },
   heroic_fantasy_male: {
     description: "A grounded warrior sculpt with real stature.",
     bannerTitle: "The Fantasy Warrior",
