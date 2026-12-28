@@ -337,20 +337,24 @@ if (isPublic) {
       `${styleId} is missing from publicLaunchStyleIds in apps/functions/scripts/seed-chibi-launch-visibility.mjs; rerunning that seed would hide it in production.`,
     );
   }
-  const expectedLabel = label ?? surfaces.functionsConfig?.label;
+}
+
+// Every style gets a landing card keyed by styleId; the page shows it only
+// while the style is on in that site's live config, so dev styles need one too.
+{
   const galleryBody = sources.landing.match(/const gallery = \[([\s\S]*?)\n\];/);
   const galleryEntry = galleryBody
     ? galleryBody[1]
         .split("\n")
-        .find((line) => expectedLabel && line.includes(`label: "${expectedLabel}"`))
+        .find((line) => line.includes(`styleId: ${quotedId}`))
     : null;
   if (!galleryEntry) {
     issues.push(
-      `No landing gallery card labeled "${expectedLabel}" in apps/web/components/LandingSections.tsx.`,
+      `No landing gallery card with styleId ${quotedId} in apps/web/components/LandingSections.tsx.`,
     );
   } else {
-    if (/isPublic:\s*false/.test(galleryEntry)) {
-      issues.push(`The landing gallery card for "${expectedLabel}" is marked isPublic: false.`);
+    if (/isPublic:/.test(galleryEntry)) {
+      issues.push(`The landing gallery card for ${styleId} still has an isPublic flag; visibility comes from the live config.`);
     }
     const imageMatch = galleryEntry.match(/img:\s*"([^"]+)"/);
     if (

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { Camera } from "lucide-react";
 import { SizeScale } from "@/components/SizeScale";
+import { useLiveWorkflowConfig } from "@/lib/useLiveWorkflowConfig";
 
 const ModelViewer = "model-viewer" as any;
 
@@ -67,19 +68,29 @@ const steps = [
 ];
 
 // Chibi launch styles first: the everyday likenesses lead as gifts.
+// A card shows only while its style is on in this site's live workflow config,
+// so a style switched on in dev shows there before it is released to production.
 const gallery = [
-  { img: "/landing/cards/chibi_photo_female_cafe.png", label: "Chibi Female", desc: "A friendly chibi likeness straight from her photo." },
-  { img: "/landing/cards/chibi_photo_male_livingroom.png", label: "Chibi Male", desc: "A friendly chibi likeness straight from his photo." },
-  { img: "/landing/cards/chibi_fantasy_female_forest.png", label: "Chibi Heroic Fantasy Female", desc: "A blue-caped Chibi heroine, sculpted with your favorite person's smile." },
-  { img: "/landing/cards/chibi_fantasy_male_ruins.png", label: "Chibi Heroic Fantasy Male", desc: "A noble fantasy hero, sword at rest, ready for the shelf." },
-  { img: "/landing/cards/chibi_police_street.png", label: "Chibi Police", desc: "Your favorite officer in full uniform, as a friendly chibi." },
-  { img: "/landing/cards/super_hero_male_skyline.png", label: "Super Hero Figure - Male", desc: "A confident caped hero with a starburst emblem.", isPublic: false },
-  { img: "/landing/cards/super_hero_female_rooftop.png", label: "Super Hero Figure - Female", desc: "An arms-crossed hero in deep navy, standing her ground.", isPublic: false },
-  { img: "/landing/cards/heroic_fantasy_male_mountain.png", label: "Heroic Fantasy Male", desc: "A grounded warrior sculpt with real stature.", isPublic: false },
-  { img: "/landing/cards/heroic_fantasy_female_castle.png", label: "Heroic Fantasy Female", desc: "A noble warrior sculpt with real presence.", isPublic: false }
+  { styleId: "chibi_photo_female", img: "/landing/cards/chibi_photo_female_cafe.png", label: "Chibi Female", desc: "A friendly chibi likeness straight from her photo." },
+  { styleId: "chibi_photo_male", img: "/landing/cards/chibi_photo_male_livingroom.png", label: "Chibi Male", desc: "A friendly chibi likeness straight from his photo." },
+  { styleId: "chibi_female", img: "/landing/cards/chibi_fantasy_female_forest.png", label: "Chibi Heroic Fantasy Female", desc: "A blue-caped Chibi heroine, sculpted with your favorite person's smile." },
+  { styleId: "chibi_figure", img: "/landing/cards/chibi_fantasy_male_ruins.png", label: "Chibi Heroic Fantasy Male", desc: "A noble fantasy hero, sword at rest, ready for the shelf." },
+  { styleId: "chibi_police", img: "/landing/cards/chibi_police_street.png", label: "Chibi Police", desc: "Your favorite officer in full uniform, as a friendly chibi." },
+  { styleId: "creative_lab_figure", img: "/landing/cards/super_hero_male_skyline.png", label: "Super Hero Figure - Male", desc: "A confident caped hero with a starburst emblem." },
+  { styleId: "super_hero_figure_female", img: "/landing/cards/super_hero_female_rooftop.png", label: "Super Hero Figure - Female", desc: "An arms-crossed hero in deep navy, standing her ground." },
+  { styleId: "heroic_fantasy_male", img: "/landing/cards/heroic_fantasy_male_mountain.png", label: "Heroic Fantasy Male", desc: "A grounded warrior sculpt with real stature." },
+  { styleId: "heroic_fantasy_female", img: "/landing/cards/heroic_fantasy_female_castle.png", label: "Heroic Fantasy Female", desc: "A noble warrior sculpt with real presence." }
 ];
 
 export function LandingSections() {
+  const workflowConfig = useLiveWorkflowConfig();
+  const galleryTiles = useMemo(() => {
+    const enabledStyleIds = new Set(
+      workflowConfig.styles.filter((style) => style.enabled).map((style) => style.id),
+    );
+    return gallery.filter((tile) => enabledStyleIds.has(tile.styleId));
+  }, [workflowConfig]);
+
   return (
     <div className="bg-[var(--cream)] text-[var(--ink)]">
       <Script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js" />
@@ -119,9 +130,7 @@ export function LandingSections() {
           </p>
         </Reveal>
         <div className="mx-auto mt-12 grid max-w-7xl grid-cols-2 gap-x-5 gap-y-10 px-5 sm:px-7 md:grid-cols-4 lg:px-10">
-          {gallery
-            .filter((tile) => tile.isPublic !== false)
-            .map((tile) => (
+          {galleryTiles.map((tile) => (
             <Link
               key={tile.label}
               href="/start"

@@ -57,7 +57,7 @@ Only after the owner approves it:
 
 1. Seed production with the style's seed script and `--allow-production`, after a dry run against production.
 2. Add the id to `publicLaunchStyleIds` in `apps/functions/scripts/seed-chibi-launch-visibility.mjs`. Otherwise the next run of that script hides the style in production.
-3. Add a landing gallery card to `gallery` in `apps/web/components/LandingSections.tsx`, with its image in `apps/web/public/landing/cards/`.
+3. Add a landing gallery card to `gallery` in `apps/web/components/LandingSections.tsx` with `styleId` set to the style id, and its scene image in `apps/web/public/landing/cards/` (see the `generate-cinematic-scenes` skill). The card shows only while the style is on in that site's live config, so add it for dev styles too.
 4. Add the style to the launch scope in `AGENTS.md` (Current Business Priority), `DECISIONS.md`, `docs/ROADMAP.md`, and the contracts matrix (Runtime enabled and Launch columns).
 5. Deploy any Functions change to production (needs the owner's approval), then push `main`. The web half ships on push; the Functions half only on deploy.
 
@@ -71,7 +71,7 @@ After edits, run the tripwire:
 node .agents/skills/add-figurine-workflow-style/scripts/check-workflow-style-surfaces.mjs --style-id chibi_police --label "Chibi Police"
 ```
 
-Add `--public` for a production style. That also checks the launch visibility seed and the landing gallery. The script checks the config mirrors, the hardcoded lists, the storefront card and manifest, seed scripts, and docs. It does not replace tests or live seed verification.
+Add `--public` for a production style. That also checks the launch visibility seed. Every run checks the landing gallery card. The script checks the config mirrors, the hardcoded lists, the storefront card and manifest, seed scripts, and docs. It does not replace tests or live seed verification.
 
 ## Verification
 

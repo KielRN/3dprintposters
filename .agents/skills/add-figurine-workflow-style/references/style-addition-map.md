@@ -15,7 +15,7 @@ Hardcoded style lists:
 - `apps/web/components/JobDetail.tsx`: `styleLabels` for the job page.
 - `apps/web/components/storyfront/styleCardContent.ts` and `styleCardContent.test.ts`: `/start` card copy and banner title.
 - `apps/functions/scripts/seed-chibi-launch-visibility.mjs`: `publicLaunchStyleIds`, for production styles only.
-- `apps/web/components/LandingSections.tsx`: landing `gallery`, for production styles only.
+- `apps/web/components/LandingSections.tsx`: landing `gallery`. Each card has a `styleId` and shows only while that style is on in the live config.
 
 Job path for a new style field:
 

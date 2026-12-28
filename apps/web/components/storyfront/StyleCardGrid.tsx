@@ -1,84 +1,14 @@
 "use client";
 
-import { getFirebaseClients } from "@/lib/firebase";
-import {
-  defaultFigurineWorkflowConfig,
-  normalizeFigurineWorkflowConfigResponse,
-  visibleWorkflowStyles,
-} from "@/lib/figurineWorkflowConfig";
-import {
-  cacheStoryfrontWorkflowConfig,
-  readCachedStoryfrontWorkflowConfig,
-} from "@/lib/storyfrontWorkflowConfigCache";
-import { useEffect, useMemo, useState } from "react";
-import { httpsCallable } from "firebase/functions";
+import { visibleWorkflowStyles } from "@/lib/figurineWorkflowConfig";
+import { useLiveWorkflowConfig } from "@/lib/useLiveWorkflowConfig";
+import { useMemo } from "react";
 import { StyleCard } from "./StyleCard";
-
-const workflowConfigRetryLimit = 12;
-const workflowConfigRetryDelayMs = 2000;
 
 // Render bundled public styles immediately, then replace them with the cached
 // and live config so Firebase startup never blocks the gallery.
 export function StyleCardGrid() {
-  const firebaseClients = useMemo(() => getFirebaseClients(), []);
-  const [workflowConfig, setWorkflowConfig] = useState(
-    defaultFigurineWorkflowConfig,
-  );
-
-  useEffect(() => {
-    if (!firebaseClients) {
-      return;
-    }
-
-    const cachedConfig = readCachedStoryfrontWorkflowConfig();
-    if (cachedConfig) {
-      setWorkflowConfig(cachedConfig);
-    }
-
-    let cancelled = false;
-    let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    const getWorkflowConfig = httpsCallable<Record<string, never>, unknown>(
-      firebaseClients.functions,
-      "getFigurineWorkflowConfig",
-    );
-
-    function loadWorkflowConfig(attempt: number) {
-      void getWorkflowConfig({})
-        .then((result) => {
-          if (cancelled) {
-            return;
-          }
-
-          const normalizedConfig = normalizeFigurineWorkflowConfigResponse(
-            result.data,
-          );
-          setWorkflowConfig(normalizedConfig);
-          cacheStoryfrontWorkflowConfig(result.data);
-        })
-        .catch(() => {
-          if (cancelled) {
-            return;
-          }
-
-          if (attempt < workflowConfigRetryLimit) {
-            retryTimer = setTimeout(
-              () => loadWorkflowConfig(attempt + 1),
-              workflowConfigRetryDelayMs,
-            );
-            return;
-          }
-        });
-    }
-
-    loadWorkflowConfig(1);
-
-    return () => {
-      cancelled = true;
-      if (retryTimer) {
-        clearTimeout(retryTimer);
-      }
-    };
-  }, [firebaseClients]);
+  const workflowConfig = useLiveWorkflowConfig();
 
   const styles = useMemo(
     () => visibleWorkflowStyles(workflowConfig),
