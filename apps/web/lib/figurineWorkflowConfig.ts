@@ -155,7 +155,7 @@ const referenceImageStoragePathPattern =
 
 const approvedChibiStyle: WorkflowStyleConfig = {
   id: "chibi_figure",
-  label: "Chibi heroic fantasy male",
+  label: "Chibi Heroic Fantasy Male",
   productType: "figurine",
   proofMode: "generated_options",
   generationWorkflow: "creative_lab_figure",
@@ -167,7 +167,7 @@ const approvedChibiStyle: WorkflowStyleConfig = {
 
 const approvedHeroicFantasyMaleStyle: WorkflowStyleConfig = {
   id: "heroic_fantasy_male",
-  label: "Heroic fantasy male",
+  label: "Heroic Fantasy Male",
   productType: "figurine",
   proofMode: "template_face_swap",
   generationWorkflow: "direct_multi_image_to_3d",
@@ -180,7 +180,7 @@ const approvedHeroicFantasyMaleStyle: WorkflowStyleConfig = {
 
 const approvedHeroicFantasyFemaleStyle: WorkflowStyleConfig = {
   id: "heroic_fantasy_female",
-  label: "Heroic fantasy female",
+  label: "Heroic Fantasy Female",
   productType: "figurine",
   proofMode: "template_face_swap",
   generationWorkflow: "direct_multi_image_to_3d",
@@ -193,7 +193,7 @@ const approvedHeroicFantasyFemaleStyle: WorkflowStyleConfig = {
 
 const approvedChibiFemaleStyle: WorkflowStyleConfig = {
   id: "chibi_female",
-  label: "Chibi heroic fantasy female",
+  label: "Chibi Heroic Fantasy Female",
   productType: "figurine",
   proofMode: "template_face_swap",
   generationWorkflow: "creative_lab_figure",
@@ -204,7 +204,7 @@ const approvedChibiFemaleStyle: WorkflowStyleConfig = {
 
 const approvedChibiPhotoMaleStyle: WorkflowStyleConfig = {
   id: "chibi_photo_male",
-  label: "Chibi male",
+  label: "Chibi Male",
   productType: "figurine",
   proofMode: "generated_options",
   proofRendering: "realistic_person",
@@ -217,7 +217,7 @@ const approvedChibiPhotoMaleStyle: WorkflowStyleConfig = {
 
 const approvedChibiPhotoFemaleStyle: WorkflowStyleConfig = {
   id: "chibi_photo_female",
-  label: "Chibi female",
+  label: "Chibi Female",
   productType: "figurine",
   proofMode: "generated_options",
   proofRendering: "realistic_person",
@@ -228,8 +228,8 @@ const approvedChibiPhotoFemaleStyle: WorkflowStyleConfig = {
   referenceImages: [],
 };
 
-// Mirrors the Functions-side Chibi police outfit. Dev-only: disabled in
-// checked-in defaults and enabled in dev by seed-chibi-police-workflow.mjs.
+// Mirrors the Functions-side Chibi police outfit. Disabled in checked-in
+// defaults; seed-chibi-police-workflow.mjs enables it in dev and production.
 export const chibiPoliceOutfitPrompt = [
   "a classic navy-blue police officer uniform: a long-sleeve navy uniform shirt neatly tucked in, with shoulder epaulets, two buttoned chest pockets, and a plain polished gold shield badge on the left chest;",
   "a plain navy shoulder patch with no lettering; a navy tie;",
@@ -244,7 +244,7 @@ export const chibiPoliceOutfitPrompt = [
 
 const approvedChibiPoliceStyle: WorkflowStyleConfig = {
   id: "chibi_police",
-  label: "Chibi police",
+  label: "Chibi Police",
   productType: "figurine",
   proofMode: "generated_options",
   proofRendering: "realistic_person",

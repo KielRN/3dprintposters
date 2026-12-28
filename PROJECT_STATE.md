@@ -8,7 +8,7 @@ The Valentine's Day Sale replaced the launch sale (see `DECISIONS.md`): new Chib
 
 ## Development environment
 
-Dev-only style: **Chibi police** (`chibi_police`, 2026-12-28) is public in app-3dprintyou-dev only. It is the Chibi male workflow plus a `proofOutfit` police uniform, at Chibi male pricing. Production config is unchanged.
+Public style: **Chibi Police** (`chibi_police`) is public in dev and, since 2026-12-28 (owner-approved), in production `adminConfig/figurineWorkflow`. It is the Chibi male workflow plus a `proofOutfit` police uniform, at Chibi male pricing, and has a landing gallery card. Style labels are title case in code defaults and in both projects' Firestore config.
 
 Use the dev branch and app-3dprintyou-dev for cloud Auth, Firestore, Storage and the signed Stripe test webhook. The desktop runs Next.js, the Functions emulator, the background job listener and the print service. Real AI requests use the existing provider accounts. See [deployment instructions](docs/DEPLOYMENT.md#firebase).
 

@@ -21,7 +21,7 @@ const defaultTemplateFaceSwapPrompt = [
 
 const heroicStyle = {
   id: "heroic_fantasy_male",
-  label: "Heroic fantasy male",
+  label: "Heroic Fantasy Male",
   productType: "figurine",
   proofMode: "template_face_swap",
   generationWorkflow: "direct_multi_image_to_3d",

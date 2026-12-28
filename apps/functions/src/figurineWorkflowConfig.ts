@@ -179,7 +179,7 @@ const defaultBaseProofPrompt = [
 // must force a fully stylized illustration rather than a photorealistic render.
 export const approvedChibiStyle: WorkflowStyleConfig = {
   id: "chibi_figure",
-  label: "Chibi heroic fantasy male",
+  label: "Chibi Heroic Fantasy Male",
   productType: "figurine",
   proofMode: "generated_options",
   generationWorkflow: "creative_lab_figure",
@@ -191,7 +191,7 @@ export const approvedChibiStyle: WorkflowStyleConfig = {
 
 export const approvedHeroicFantasyMaleStyle: WorkflowStyleConfig = {
   id: "heroic_fantasy_male",
-  label: "Heroic fantasy male",
+  label: "Heroic Fantasy Male",
   productType: "figurine",
   proofMode: "template_face_swap",
   generationWorkflow: "direct_multi_image_to_3d",
@@ -204,7 +204,7 @@ export const approvedHeroicFantasyMaleStyle: WorkflowStyleConfig = {
 
 export const approvedHeroicFantasyFemaleStyle: WorkflowStyleConfig = {
   id: "heroic_fantasy_female",
-  label: "Heroic fantasy female",
+  label: "Heroic Fantasy Female",
   productType: "figurine",
   proofMode: "template_face_swap",
   generationWorkflow: "direct_multi_image_to_3d",
@@ -217,7 +217,7 @@ export const approvedHeroicFantasyFemaleStyle: WorkflowStyleConfig = {
 
 export const approvedChibiFemaleStyle: WorkflowStyleConfig = {
   id: "chibi_female",
-  label: "Chibi heroic fantasy female",
+  label: "Chibi Heroic Fantasy Female",
   productType: "figurine",
   proofMode: "template_face_swap",
   generationWorkflow: "creative_lab_figure",
@@ -228,7 +228,7 @@ export const approvedChibiFemaleStyle: WorkflowStyleConfig = {
 
 export const approvedChibiPhotoMaleStyle: WorkflowStyleConfig = {
   id: "chibi_photo_male",
-  label: "Chibi male",
+  label: "Chibi Male",
   productType: "figurine",
   proofMode: "generated_options",
   proofRendering: "realistic_person",
@@ -241,7 +241,7 @@ export const approvedChibiPhotoMaleStyle: WorkflowStyleConfig = {
 
 export const approvedChibiPhotoFemaleStyle: WorkflowStyleConfig = {
   id: "chibi_photo_female",
-  label: "Chibi female",
+  label: "Chibi Female",
   productType: "figurine",
   proofMode: "generated_options",
   proofRendering: "realistic_person",
@@ -267,11 +267,11 @@ export const chibiPoliceOutfitPrompt = [
   "The uniform carries no words, letters, numbers, department names, or real agency insignia.",
 ].join(" ");
 
-// Dev-only (2026-12-28): ships disabled in checked-in defaults; the dev seed
-// (seed-chibi-police-workflow.mjs) enables it in app-3dprintyou-dev.
+// Ships disabled in checked-in defaults; seed-chibi-police-workflow.mjs
+// enables it in Firestore (dev, and production since 2026-12-28).
 export const approvedChibiPoliceStyle: WorkflowStyleConfig = {
   id: "chibi_police",
-  label: "Chibi police",
+  label: "Chibi Police",
   productType: "figurine",
   proofMode: "generated_options",
   proofRendering: "realistic_person",

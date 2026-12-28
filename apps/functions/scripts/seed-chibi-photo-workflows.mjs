@@ -12,7 +12,7 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 const newStyles = [
   {
     id: "chibi_photo_male",
-    label: "Chibi male",
+    label: "Chibi Male",
     productType: "figurine",
     proofMode: "generated_options",
     proofRendering: "realistic_person",
@@ -24,7 +24,7 @@ const newStyles = [
   },
   {
     id: "chibi_photo_female",
-    label: "Chibi female",
+    label: "Chibi Female",
     productType: "figurine",
     proofMode: "generated_options",
     proofRendering: "realistic_person",
@@ -37,8 +37,8 @@ const newStyles = [
 ];
 
 const renames = [
-  { id: "chibi_figure", label: "Chibi heroic fantasy male" },
-  { id: "chibi_female", label: "Chibi heroic fantasy female" },
+  { id: "chibi_figure", label: "Chibi Heroic Fantasy Male" },
+  { id: "chibi_female", label: "Chibi Heroic Fantasy Female" },
 ];
 
 function hasFlag(name) {

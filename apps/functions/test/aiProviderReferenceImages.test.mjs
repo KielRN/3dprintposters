@@ -158,7 +158,7 @@ test("realistic_person proof rendering replaces the stylized figurine scaffold",
     uid: "uid-1",
     sourceImagePath: "uploads/uid-1/job-1/source.jpg",
     selectedStyle: "chibi_photo_male",
-    selectedStyleLabel: "Chibi male",
+    selectedStyleLabel: "Chibi Male",
     baseProofPrompt: "Create a clean full-body 2D concept image.",
     stylePrompt: "The subject is male; preserve his facial hair exactly.",
   };
@@ -189,7 +189,7 @@ test("realistic_person proofOutfit replaces the customer's clothing lines only",
   const ownClothes = buildFigurineProofPrompt({
     ...baseInput,
     selectedStyle: "chibi_photo_male",
-    selectedStyleLabel: "Chibi male",
+    selectedStyleLabel: "Chibi Male",
     stylePrompt: "The subject is male.",
   });
   const police = buildFigurineProofPrompt({
@@ -211,7 +211,7 @@ test("realistic_person proofOutfit replaces the customer's clothing lines only",
   assert.match(police, /glasses if present, and body build\./);
   assert.doesNotMatch(police, /their actual clothing/);
   assert.doesNotMatch(police, /If parts of the outfit are not visible/);
-  assert.match(police, /Selected figurine style: Chibi police\./);
+  assert.match(police, /Selected figurine style: Chibi Police\./);
   assert.match(police, /neutral gray studio background/);
   // Everything after the clothing lines is shared with the no-outfit prompt.
   assert.equal(

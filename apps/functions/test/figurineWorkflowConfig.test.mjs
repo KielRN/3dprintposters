@@ -332,7 +332,7 @@ test("an admin-disabled heroic style stays disabled and hidden", () => {
         prompt: "Chibi proof.",
       },
       {
-        label: "Heroic fantasy male",
+        label: "Heroic Fantasy Male",
         id: "heroic_fantasy_male",
         prompt: "Heroic proof.",
         proofMode: "template_face_swap",
@@ -368,14 +368,14 @@ test("an admin-disabled heroic female style stays disabled and hidden", () => {
         prompt: "Chibi proof.",
       },
       {
-        label: "Heroic fantasy male",
+        label: "Heroic Fantasy Male",
         id: "heroic_fantasy_male",
         prompt: "Heroic proof.",
         proofMode: "template_face_swap",
         generationWorkflow: "direct_multi_image_to_3d",
       },
       {
-        label: "Heroic fantasy female",
+        label: "Heroic Fantasy Female",
         id: "heroic_fantasy_female",
         prompt: "Heroic female proof.",
         proofMode: "template_face_swap",
@@ -417,7 +417,7 @@ test("an admin-disabled chibi female style stays disabled and hidden", () => {
         prompt: "Chibi proof.",
       },
       {
-        label: "Chibi female",
+        label: "Chibi Female",
         id: "chibi_female",
         prompt: "Chibi female proof.",
         proofMode: "template_face_swap",
@@ -425,7 +425,7 @@ test("an admin-disabled chibi female style stays disabled and hidden", () => {
         enabled: false,
       },
       {
-        label: "Heroic fantasy male",
+        label: "Heroic Fantasy Male",
         id: "heroic_fantasy_male",
         prompt: "Heroic proof.",
         proofMode: "template_face_swap",
@@ -506,13 +506,13 @@ test("style generation workflow round-trips and defaults to Creative Lab", () =>
         prompt: "Smooth toy figure proof.",
       },
       {
-        label: "Heroic fantasy male",
+        label: "Heroic Fantasy Male",
         id: "heroic_fantasy_male",
         prompt: "Heroic proof.",
         generationWorkflow: "direct_multi_image_to_3d",
       },
       {
-        label: "Heroic fantasy female",
+        label: "Heroic Fantasy Female",
         id: "heroic_fantasy_female",
         prompt: "Heroic female proof.",
         generationWorkflow: "direct_multi_image_to_3d",
@@ -562,7 +562,7 @@ test("save-path validation rejects configs with no public styles", () => {
         enabled: false,
       },
       {
-        label: "Chibi female",
+        label: "Chibi Female",
         id: "chibi_female",
         prompt: "Chibi female proof.",
         enabled: false,
@@ -570,14 +570,14 @@ test("save-path validation rejects configs with no public styles", () => {
         generationWorkflow: "creative_lab_figure",
       },
       {
-        label: "Heroic fantasy male",
+        label: "Heroic Fantasy Male",
         id: "heroic_fantasy_male",
         prompt: "Heroic proof.",
         enabled: false,
         generationWorkflow: "direct_multi_image_to_3d",
       },
       {
-        label: "Heroic fantasy female",
+        label: "Heroic Fantasy Female",
         id: "heroic_fantasy_female",
         prompt: "Heroic female proof.",
         enabled: false,
@@ -616,7 +616,7 @@ test("public workflow config keeps proofRendering but never the outfit prompt", 
   const config = normalizeFigurineWorkflowConfig({
     styles: [
       {
-        label: "Chibi police",
+        label: "Chibi Police",
         id: "chibi_police",
         prompt: "Police proof.",
         proofRendering: "realistic_person",
@@ -645,7 +645,7 @@ test("direct styles default to the Hi3D provider with its default model", () => 
     styles: [
       {
         id: "heroic_fantasy_male",
-        label: "Heroic fantasy male",
+        label: "Heroic Fantasy Male",
         proofMode: "template_face_swap",
         generationWorkflow: "direct_multi_image_to_3d",
         prompt: "Face swap task prompt.",
@@ -665,7 +665,7 @@ test("direct styles keep an explicit Meshy provider selection", () => {
     styles: [
       {
         id: "heroic_fantasy_male",
-        label: "Heroic fantasy male",
+        label: "Heroic Fantasy Male",
         proofMode: "template_face_swap",
         generationWorkflow: "direct_multi_image_to_3d",
         provider: "meshy",
@@ -687,7 +687,7 @@ test("direct styles coerce unknown providers and models to valid defaults", () =
     styles: [
       {
         id: "heroic_fantasy_male",
-        label: "Heroic fantasy male",
+        label: "Heroic Fantasy Male",
         proofMode: "template_face_swap",
         generationWorkflow: "direct_multi_image_to_3d",
         provider: "tripo",
@@ -696,7 +696,7 @@ test("direct styles coerce unknown providers and models to valid defaults", () =
       },
       {
         id: "heroic_fantasy_female",
-        label: "Heroic fantasy female",
+        label: "Heroic Fantasy Female",
         proofMode: "template_face_swap",
         generationWorkflow: "direct_multi_image_to_3d",
         provider: "hi3d",
@@ -762,7 +762,7 @@ test("Chibi police mirrors Chibi male with an outfit and ships disabled by defau
     (style) => style.id === "chibi_photo_male",
   );
 
-  assert.equal(police.label, "Chibi police");
+  assert.equal(police.label, "Chibi Police");
   assert.equal(police.enabled, false);
   assert.equal(police.proofMode, chibiMale.proofMode);
   assert.equal(police.proofRendering, chibiMale.proofRendering);

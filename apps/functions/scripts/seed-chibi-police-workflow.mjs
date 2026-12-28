@@ -5,7 +5,7 @@ import {
   normalizeFigurineWorkflowConfig,
 } from "../lib/figurineWorkflowConfig.js";
 
-// Upserts the dev-only "Chibi police" style into adminConfig/figurineWorkflow.
+// Upserts the "Chibi Police" style into adminConfig/figurineWorkflow.
 // It mirrors the Chibi male workflow (generated_options + realistic_person +
 // Meshy Creative Lab, no reference template) and adds proofOutfit so the
 // Vertex person render wears a police uniform. Pricing is per finish, so it
@@ -61,7 +61,7 @@ async function main() {
   const projectId = process.env.GCLOUD_PROJECT ?? "app-3dprintyou-dev";
   if (projectId === "app-3dprintyou" && !hasFlag("--allow-production")) {
     throw new Error(
-      "Chibi police is dev-only. Pass --allow-production to seed app-3dprintyou.",
+      "Pass --allow-production to seed app-3dprintyou.",
     );
   }
 

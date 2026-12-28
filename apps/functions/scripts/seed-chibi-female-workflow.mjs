@@ -37,7 +37,7 @@ const templateFaceSwapFemaleCollectiblePrompt = [
 
 const chibiFemaleStyle = {
   id: "chibi_female",
-  label: "Chibi heroic fantasy female",
+  label: "Chibi Heroic Fantasy Female",
   productType: "figurine",
   proofMode: "template_face_swap",
   generationWorkflow: "creative_lab_figure",
