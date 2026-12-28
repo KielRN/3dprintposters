@@ -22,6 +22,8 @@ export type FrameScrubOptions = {
   pxPerFrame?: number;
   /** viewport width below which the mobile frame set is used */
   mobileMaxWidth?: number;
+  /** band height / width for the mobile frame set (frames are cut to match) */
+  mobileAspect?: number;
 };
 
 const framePath = (dir: string, oneBasedIndex: number) =>
@@ -71,7 +73,8 @@ export function useFrameScrub({
   desktop,
   mobile,
   pxPerFrame = 12,
-  mobileMaxWidth = 768
+  mobileMaxWidth = 768,
+  mobileAspect = 9 / 16
 }: FrameScrubOptions) {
   const [ready, setReady] = useState(false);
 
@@ -86,20 +89,37 @@ export function useFrameScrub({
     const section = scrollRef.current;
     if (!canvas) return;
 
-    const set: FrameSet =
-      window.innerWidth < mobileMaxWidth ? mobile : desktop;
+    const isMobileSet = window.innerWidth < mobileMaxWidth;
+    const set: FrameSet = isMobileSet ? mobile : desktop;
     const count = set.count;
+    const aspect = isMobileSet ? mobileAspect : 9 / 16;
 
-    // The pinned hero is exactly as tall as the frame at full width (16:9),
-    // capped at the viewport. This keeps the hero from reserving a full viewport
-    // of height when the frame only fills part of it, which would leave dead space.
+    // The sticky container may sit below a fixed bar (its CSS `top`), and on
+    // narrow screens it may hold copy beneath the frame, so it can be taller
+    // than the frame band. Both are measured rather than assumed.
+    const stickyTop = () => {
+      const el = progressRef.current;
+      return el ? parseFloat(getComputedStyle(el).top) || 0 : 0;
+    };
+
+    // The frame band is exactly as tall as the frame at full width (16:9 on
+    // desktop, `mobileAspect` on mobile), capped at the viewport below the
+    // sticky offset, so the hero never reserves height the frame can't fill.
     const bandHeight = () =>
-      Math.min(window.innerHeight, Math.round((window.innerWidth * 9) / 16));
+      Math.min(
+        window.innerHeight - stickyTop(),
+        Math.round(window.innerWidth * aspect)
+      );
+
+    // everything that stays pinned while the frames scrub
+    const pinnedHeight = () => progressRef.current?.offsetHeight || bandHeight();
 
     // size the tall scroll section so its height controls the scrub length
-    if (section) {
-      section.style.height = `${count * pxPerFrame + bandHeight()}px`;
-    }
+    const sizeSection = () => {
+      if (section) {
+        section.style.height = `${count * pxPerFrame + pinnedHeight()}px`;
+      }
+    };
 
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
@@ -124,6 +144,7 @@ export function useFrameScrub({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resizeCanvas();
+    sizeSection();
 
     const nearestLoaded = (target: number) => {
       for (let i = target; i >= 0; i--) if (loaded[i]) return i;
@@ -141,9 +162,9 @@ export function useFrameScrub({
     const computeProgress = () => {
       if (!section) return 0;
       const rect = section.getBoundingClientRect();
-      const travel = section.offsetHeight - bandHeight();
+      const travel = section.offsetHeight - pinnedHeight();
       if (travel <= 0) return 0;
-      const p = -rect.top / travel;
+      const p = (stickyTop() - rect.top) / travel;
       return Math.min(1, Math.max(0, p));
     };
 
@@ -165,10 +186,8 @@ export function useFrameScrub({
     };
 
     const onResize = () => {
-      if (section) {
-        section.style.height = `${count * pxPerFrame + bandHeight()}px`;
-      }
       resizeCanvas();
+      sizeSection();
       // force a repaint of the current frame at the new size
       const last = lastDrawnRef.current;
       lastDrawnRef.current = -1;
@@ -217,11 +236,23 @@ export function useFrameScrub({
 
     window.addEventListener("scroll", requestRender, { passive: true });
     window.addEventListener("resize", onResize);
+    // pinned copy can change height after hydration (sale copy, fonts)
+    const pinnedObserver =
+      typeof ResizeObserver !== "undefined" && progressRef.current
+        ? new ResizeObserver(() => {
+            sizeSection();
+            requestRender();
+          })
+        : null;
+    if (pinnedObserver && progressRef.current) {
+      pinnedObserver.observe(progressRef.current);
+    }
     requestRender();
 
     return () => {
       window.removeEventListener("scroll", requestRender);
       window.removeEventListener("resize", onResize);
+      pinnedObserver?.disconnect();
       images.forEach((img) => {
         if (img) img.onload = null;
       });
@@ -236,7 +267,8 @@ export function useFrameScrub({
     desktop,
     mobile,
     pxPerFrame,
-    mobileMaxWidth
+    mobileMaxWidth,
+    mobileAspect
   ]);
 
   return { ready };

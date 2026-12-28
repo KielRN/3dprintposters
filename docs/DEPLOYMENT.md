@@ -153,10 +153,10 @@ Current live public deployment, cut over and verified 2026-12-23:
 
 Stripe is live on app-3dprintyou. The live provisioning helper uses STRIPE_LIVE_SECRET_KEY and STRIPE_LIVE_WEBHOOK_SECRET in the ignored root .env. Use `npm run stripe:setup-live:dry-run` for an audit. Local checkout uses the test key and sandbox prices.
 
-Live products, launch prices, and webhook:
+Live products, prices, and webhook. Before the Valentine's release the secrets hold the launch prices below; `npm run stripe:setup-live` switches them to new regular `$149` / `$99` prices and creates the sale coupons `valentines-2027-painted` and `valentines-2027-unpainted` (see `AGENTS.md` for the release order):
 
-- `STRIPE_FIGURINE_PAINTED_PRICE_ID`: `price_1UpVpmJMSxLnpBGhxSeub2cL` (`prod_VrEIgnrApB8NW9`, `$129.00` launch discount from `$149`, free shipping)
-- `STRIPE_FIGURINE_UNPAINTED_PRICE_ID`: `price_1UpVpmJMSxLnpBGhQ6tdeUi3` (`prod_VrEIqETdJOu0rW`, `$59.00` 4-color printed launch discount from `$99`, free shipping)
+- `STRIPE_FIGURINE_PAINTED_PRICE_ID`: `price_1UpVpmJMSxLnpBGhxSeub2cL` (`prod_VrEIgnrApB8NW9`, `$129.00` launch price, free shipping)
+- `STRIPE_FIGURINE_UNPAINTED_PRICE_ID`: `price_1UpVpmJMSxLnpBGhQ6tdeUi3` (`prod_VrEIqETdJOu0rW`, `$59.00` 4-color launch price, free shipping)
 - Live webhook `we_1UpVr0JMSxLnpBGhJIV80Evz`: `https://stripewebhook-afb3b4gh5a-uc.a.run.app` (`checkout.session.completed`, `checkout.session.expired`)
 
 Required secrets (redeploy `createCheckoutSession`, `createFallbackFigurineCheckoutSession`, `stripeWebhook`, and `adminRefundJob` after rotating any Stripe secret):

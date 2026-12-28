@@ -4,42 +4,25 @@ import os from "node:os";
 import path from "node:path";
 import Stripe from "stripe";
 
-// Configures Live Stripe products, launch prices ($129 painted, $59 four-color
-// unpainted), the Live webhook endpoint for app-3dprintyou, and GCP Secret
-// Manager values without ever printing secret keys or webhook secrets.
+import { ensureOfferPricing, figurineOffers } from "./figurine-pricing.mjs";
+
+// Configures Live Stripe figurine products at their REGULAR prices ($149
+// painted, $99 four-color), the Valentine's Day Sale coupons that checkout
+// applies server-side during the sale window, the Live webhook endpoint for
+// app-3dprintyou, and GCP Secret Manager values, without ever printing secret
+// keys or webhook secrets. Offer definitions live in figurine-pricing.mjs and
+// are shared with the sandbox script.
 //
-// Prerequisite: set STRIPE_SECRET_KEY=sk_live_... in local ignored .env (or
-// process environment), then run:
+// Prerequisite: set STRIPE_LIVE_SECRET_KEY=sk_live_... in local ignored .env,
+// then run:
 //   npm run stripe:setup-live:dry-run
 //   npm run stripe:setup-live
+// After a run that changes price IDs, redeploy the four Stripe-bound Functions.
 
 const projectId = process.env.GCLOUD_PROJECT ?? "app-3dprintyou";
 const webhookUrl =
   process.env.STRIPE_WEBHOOK_URL ??
   "https://stripewebhook-afb3b4gh5a-uc.a.run.app";
-
-const figurineOffers = [
-  {
-    key: "painted",
-    secretName: "STRIPE_FIGURINE_PAINTED_PRICE_ID",
-    sku: "figurine-chibi-152mm-painted-launch",
-    name: "Custom 3D Printed Figurine (Painted & finished)",
-    description:
-      "Launch discount (reg. $149) · 6-inch hand-painted custom figurine with named base · Free shipping.",
-    unitAmount: 12900,
-    regularUnitAmount: 14900,
-  },
-  {
-    key: "unpainted",
-    secretName: "STRIPE_FIGURINE_UNPAINTED_PRICE_ID",
-    sku: "figurine-chibi-152mm-4color-unpainted-launch",
-    name: "Custom 3D Printed Figurine (4-color printed, unpainted)",
-    description:
-      "Launch discount (reg. $99) · 6-inch four-color 3D printed custom figurine with named base · Free shipping.",
-    unitAmount: 5900,
-    regularUnitAmount: 9900,
-  },
-];
 
 const webhookEvents = [
   "checkout.session.completed",
@@ -194,61 +177,26 @@ async function main() {
       (item) =>
         item.metadata?.app === "3dprintyou" && item.metadata?.sku === offer.sku,
     );
-    let price = null;
-    if (product) {
-      const prices = await stripe.prices.list({
-        product: product.id,
-        active: true,
-        limit: 100,
+    if (!product && !dryRun) {
+      product = await stripe.products.create({
+        name: offer.name,
+        description: offer.description,
+        shippable: true,
+        metadata: {
+          app: "3dprintyou",
+          sku: offer.sku,
+          paintOption: offer.key,
+          environment: "live",
+        },
       });
-      price =
-        prices.data.find(
-          (item) =>
-            item.currency === "usd" &&
-            item.unit_amount === offer.unitAmount &&
-            item.type === "one_time",
-        ) ?? null;
     }
-
-    if (!dryRun) {
-      if (!product) {
-        product = await stripe.products.create({
-          name: offer.name,
-          description: offer.description,
-          shippable: true,
-          metadata: {
-            app: "3dprintyou",
-            sku: offer.sku,
-            paintOption: offer.key,
-            regularUnitAmount: String(offer.regularUnitAmount),
-            environment: "live",
-          },
-        });
-      }
-      if (!price) {
-        price = await stripe.prices.create({
-          product: product.id,
-          currency: "usd",
-          unit_amount: offer.unitAmount,
-          metadata: {
-            app: "3dprintyou",
-            sku: offer.sku,
-            paintOption: offer.key,
-            regularUnitAmount: String(offer.regularUnitAmount),
-            environment: "live",
-          },
-        });
-      }
-    }
-
-    resolvedOffers.push({
-      key: offer.key,
-      secretName: offer.secretName,
-      unitAmount: offer.unitAmount,
-      productId: product?.id ?? "(will-create)",
-      priceId: price?.id ?? "(will-create)",
-      livemode: price?.livemode ?? true,
+    const result = await ensureOfferPricing(stripe, {
+      offer,
+      product: product ?? null,
+      environment: "live",
+      dryRun,
     });
+    resolvedOffers.push({ ...result, livemode: true });
   }
 
   let matchingWebhook =
@@ -282,7 +230,9 @@ async function main() {
 
     addSecretVersion("STRIPE_SECRET_KEY", secretKey);
     for (const offer of resolvedOffers) {
-      addSecretVersion(offer.secretName, offer.priceId);
+      if (offer.regularPriceId.startsWith("price_")) {
+        addSecretVersion(offer.secretName, offer.regularPriceId);
+      }
     }
 
     if (newWebhookSecret) {

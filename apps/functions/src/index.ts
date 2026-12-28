@@ -65,6 +65,10 @@ import {
   isCustomerDeletedJob,
 } from "./customerJobs.js";
 import {
+  FIGURINE_SALE,
+  figurineCheckoutPricing,
+} from "./figurinePromo.js";
+import {
   evaluateCustomerConceptQuota,
   FREE_CONCEPT_QUOTA_EXCEEDED_MESSAGE,
   isPaidCustomerJob,
@@ -153,8 +157,10 @@ const stripeFigurinePaintedPriceId = defineSecret(
 const stripeFigurineUnpaintedPriceId = defineSecret(
   "STRIPE_FIGURINE_UNPAINTED_PRICE_ID",
 );
-const figurineUnpaintedFallbackCents = 5900;
-const figurinePaintedFallbackCents = 12900;
+// Regular prices. Sale pricing is a server-applied Stripe coupon
+// (figurinePromo.ts), so checkout returns to these on its own after the sale.
+const figurineUnpaintedFallbackCents = FIGURINE_SALE.finishes.unpainted.regularCents;
+const figurinePaintedFallbackCents = FIGURINE_SALE.finishes.painted.regularCents;
 
 function optionalRuntimeValue(value: string | undefined): string | null {
   const trimmed = value?.trim();
@@ -1710,6 +1716,7 @@ function checkoutLineItems(input: {
     unitAmount: number;
     stripePriceId: string | null;
   };
+  figurinePriceId: string | null;
 } {
   if (input.isFigurine) {
     const figurinePriceId =
@@ -1738,8 +1745,8 @@ function checkoutLineItems(input: {
                       : "Custom 3D Printed Figurine (4-color printed, unpainted)",
                   description:
                     input.paintOption === "painted"
-                      ? "Launch discount (reg. $149) · 6-inch hand-painted custom figurine with named base · Free shipping"
-                      : "Launch discount (reg. $99) · 6-inch four-color 3D printed custom figurine with named base · Free shipping",
+                      ? "6-inch hand-painted custom figurine with named base · Free shipping"
+                      : "6-inch four-color 3D printed custom figurine with named base · Free shipping",
                 },
               },
             },
@@ -1749,6 +1756,7 @@ function checkoutLineItems(input: {
         unitAmount: figurineFallbackAmount,
         stripePriceId: figurinePriceId ?? null,
       },
+      figurinePriceId: figurinePriceId ?? null,
     };
   }
 
@@ -1776,6 +1784,7 @@ function checkoutLineItems(input: {
       unitAmount: 6000,
       stripePriceId: posterPriceId ?? null,
     },
+    figurinePriceId: null,
   };
 }
 
@@ -1812,6 +1821,40 @@ async function createStripeCheckoutForJob(input: {
     input.existingOrderExists && startingAfterExpiredCheckout
       ? previousCheckoutAttempt + 1
       : Math.max(previousCheckoutAttempt, 1);
+  const stripe = stripeClient();
+  const appUrl =
+    optionalRuntimeValue(publicAppUrl.value()) ??
+    optionalRuntimeValue(process.env.PUBLIC_APP_URL) ??
+    "http://localhost:3000";
+  const { lineItems, priceSnapshot: listPriceSnapshot, figurinePriceId } =
+    checkoutLineItems({
+      isFigurine,
+      paintOption: input.paintOption,
+    });
+
+  // Sale pricing: read the configured price's real amount, then let the
+  // schedule decide whether the Valentine's coupon applies right now.
+  const figurinePricing =
+    isFigurine && input.paintOption
+      ? figurineCheckoutPricing({
+          paintOption: input.paintOption,
+          listCents: figurinePriceId
+            ? ((await stripe.prices.retrieve(figurinePriceId)).unit_amount ??
+              listPriceSnapshot.unitAmount)
+            : listPriceSnapshot.unitAmount,
+          now: new Date(),
+        })
+      : null;
+  const priceSnapshot = figurinePricing
+    ? {
+        ...listPriceSnapshot,
+        unitAmount: figurinePricing.chargedCents,
+        listUnitAmount: figurinePricing.chargedCents + figurinePricing.discountCents,
+        discountAmount: figurinePricing.discountCents,
+        discountCouponId: figurinePricing.couponId,
+      }
+    : listPriceSnapshot;
+
   const checkoutIdempotencyKey = [
     input.checkoutMode === manualProofFulfillmentMode
       ? "manual-review-checkout"
@@ -1821,17 +1864,8 @@ async function createStripeCheckoutForJob(input: {
     input.checkoutSeed,
     checkoutAttempt,
     input.paintOption ?? "none",
+    figurinePricing?.couponId ?? "list",
   ].join(":");
-
-  const stripe = stripeClient();
-  const appUrl =
-    optionalRuntimeValue(publicAppUrl.value()) ??
-    optionalRuntimeValue(process.env.PUBLIC_APP_URL) ??
-    "http://localhost:3000";
-  const { lineItems, priceSnapshot } = checkoutLineItems({
-    isFigurine,
-    paintOption: input.paintOption,
-  });
 
   const session = await stripe.checkout.sessions.create(
     {
@@ -1848,11 +1882,17 @@ async function createStripeCheckoutForJob(input: {
                 shipping_rate_data: {
                   type: "fixed_amount" as const,
                   fixed_amount: { amount: 0, currency: "usd" as const },
-                  display_name: "Free launch shipping",
+                  display_name: "Free shipping",
                 },
               },
             ],
           }
+        : {}),
+      ...(figurinePricing?.couponId
+        ? { discounts: [{ coupon: figurinePricing.couponId }] }
+        : {}),
+      ...(figurinePricing?.deliveryMessage
+        ? { custom_text: { submit: { message: figurinePricing.deliveryMessage } } }
         : {}),
       line_items: lineItems,
       metadata: {

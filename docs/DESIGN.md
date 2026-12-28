@@ -123,6 +123,10 @@ Route: `/` is a server component (`apps/web/app/page.tsx`) composing client
 islands. Sections, in order:
 
 1. **Pinned scroll-scrubbed hero** (`LandingHero`) — the centerpiece. See below.
+1a. **Offer** (`LandingOffer`, added 2026-12-28) — the sale heading, both
+   finishes with real prices, the crossed-out regular price and each finish's
+   Valentine's delivery line, and a "Start with their photo" CTA. See "Sale
+   pricing".
 2. **How it works** — three numbered steps (ember numerals, Inter body),
    reveal-on-scroll. A legitimate process pattern, kept distinct from a generic
    "three equal cards" row by leading with large display numerals over dividers.
@@ -140,8 +144,9 @@ section layout, no zigzag chain.
 
 ### Header
 
-Fixed top bar: wordmark left (links to `/`), "Sign in" right (links to `/start`
-until a dedicated sign-in route exists). Transparent (white text) over the hero,
+Fixed top bar: the ink sale bar while the sale runs, then wordmark left (links
+to `/`), account links and an ember Start button right (account links hide
+below 640px). Transparent (white text) over the hero,
 switches to solid cream with a hairline once scrolled past, via an
 IntersectionObserver sentinel.
 
@@ -150,13 +155,17 @@ IntersectionObserver sentinel.
 The hero plays a baked frame sequence on a `<canvas>` as the user scrolls. This
 is the most iterated part of the design; the current spec:
 
-**Frames.** Extracted once from `3dprint-hero-seedance20.mp4` (1920×1080, 24fps,
-241 frames) with ffmpeg and committed under `apps/web/public/landing/hero/` so
-deploys are deterministic (no runtime transcode):
-- Desktop: 241 frames at 1600px wide, WebP quality 70, ~7.2 MB (under an 8 MB
-  hard ceiling).
-- Mobile (viewport < 768px): every other frame, 121 frames at 960px wide, WebP
-  quality 80, ~2.4 MB (≤ 4 MB target).
+**Frames.** As of 2026-12-28 the hero is the first half of the Valentine's cut:
+a printed photo of "Maya" on a sunlit table becomes her hand-painted Chibi on
+the cream named base. Generated with Seedance 2.6 on Higgsfield from three
+Nano Banana keyframes built from the real Chibi female card and base renders
+(1920x1080, 24fps, 121 frames). Source clip and keyframes live in ignored
+`.tmp/valentines-hero/`. Frames are committed under
+`apps/web/public/landing/hero/`:
+- Desktop: 121 frames, full 16:9 at 1600px wide, WebP quality 72, ~5.3 MB.
+- Mobile (viewport < 768px): 121 frames, an 800x800 square crop centred on the
+  subject (`crop=1080:1080:650:0`), WebP quality 70, ~3.0 MB, so she fills a
+  phone screen instead of a thin 16:9 strip.
 
 **Fit and framing.**
 - **Contain, not cover.** The whole 16:9 frame stays in view rather than
@@ -164,23 +173,26 @@ deploys are deterministic (no runtime transcode):
   of the sides). Contain keeps the subject smaller and the composition intact.
 - **Top-aligned.** The frame anchors to the top so there is never an empty band
   *above* it; any letterbox falls to the bottom.
-- **Band sized to the frame.** The pinned hero height is
-  `min(100dvh, 56.25vw)` — the frame's natural 16:9 height capped at the
-  viewport — so the hero does not reserve a full viewport of height that the
-  frame can't fill. This removes the dead space that appears on small/square
-  windows. On 16:9 screens the band is the full viewport; on squarer windows it
-  is shorter and the page flows on below it.
+- **Band sized to the frame, below the header.** The sale bar and the 64px
+  header are fixed; the pinned frame band sits beneath them at
+  `min(100dvh - bar - header, 56.25vw)` on desktop and
+  `min(100dvh - bar - header, 100vw)` (square) on mobile, so the header never
+  covers the subject.
 - **Cream backdrop + thin rule.** Outside the frame is `--cream` (blends into
   the page, not a black band); a 6px `--ink` rule sits at the base of the frame
   as a divider.
 
 **Overlay copy.**
-- **Ember wordmark** "3DPrintU" owns the opening at full opacity, then fades out
-  as the scrub begins (opacity driven by the `--p` scroll variable).
-- **Three crossfading lines** — "Your photo." → "Your figurine." → "Your shelf."
-  — sit *inside* the frame's lower-left in `--ink`, crossfading in pure CSS off
-  `--p` (they sit over the light studio area on the left, so ink reads).
-- A subtle top scrim keeps the header and wordmark legible over the frame.
+- No giant wordmark beat: the photo itself is the opening and the header
+  carries the brand (the old overlay sat across the subject's face).
+- **Three crossfading lines** off `--p`: "One photo of your person." ->
+  "Sculpted into a figurine with their name." -> "Ready for Valentine's Day."
+  (or "Theirs to keep." once no finish still arrives by Feb 14). Desktop: inside
+  the frame's lower-left over a soft cream radial wash. Mobile: in a panel
+  pinned beneath the square frame.
+- A visible CTA ("Make theirs from $59", price from the promo state) and "See
+  their concept free before you order." stay on screen for the whole scrub. The
+  header also carries a Start button.
 
 **Driver (`apps/web/lib/useFrameScrub.ts`).**
 - Listens to a passive `scroll` listener feeding `requestAnimationFrame`; it
@@ -189,8 +201,11 @@ deploys are deterministic (no runtime transcode):
   re-render while scrolling.
 - Frame set is chosen once on mount (mobile vs desktop) and not re-evaluated on
   resize, so a window cross of 768px never reloads megabytes of WebP.
-- Scroll budget is ~12px per frame; the tall scroll section is
-  `frameCount * 12 + bandHeight`. Progress = the section's scrolled fraction.
+- Scroll budget is 20px per frame for the 121-frame cut; the tall scroll
+  section is `frameCount * pxPerFrame + pinnedHeight`, where `pinnedHeight` is
+  the measured sticky container (frame band plus any copy pinned beneath it).
+  Progress is measured from the sticky container's CSS `top`, and a
+  ResizeObserver resizes the section when pinned copy changes height.
 - Preload: first 10 frames eager, the rest batched in the background
   (`requestIdleCallback`); if scroll outruns preload it draws the nearest loaded
   frame.
@@ -198,8 +213,7 @@ deploys are deterministic (no runtime transcode):
 **Fallbacks (accessibility + performance).**
 - `prefers-reduced-motion: reduce` or low-power devices
   (`navigator.deviceMemory <= 2` or `connection.saveData`) skip the scrub
-  entirely: the hero renders a single static frame (`frame-0120`, `object-contain
-  object-top`) with a visible `<h1>` and Start button, and the page scrolls
+  entirely: the hero renders the final static frame (`frame-0121`) with a visible `<h1>` and Start button, and the page scrolls
   normally (not pinned).
 - The canvas is `aria-hidden`; a real `<h1>` ("Your photo. Your figurine. Your
   shelf.") and a Start link exist as static DOM for SEO and screen readers.
@@ -329,7 +343,7 @@ The comic story is composed in CSS/JSX, never baked into images:
 The canonical strings (headlines, step pills "Style · Photo · Reveal · Home",
 CTAs, status lines) live in the storyfront voice & copy contract: second-person
 storytelling, victory framing (checkout is claiming, not paying), no fabricated
-claims, and no prices ("Final price at checkout."). The canonical strings ship
+claims, and real prices only (from `apps/web/lib/promo.ts`, see "Sale pricing" below). The canonical strings ship
 verbatim — including their em-dashes, a deliberate contract-over-skill override
 of the taste-skill's em-dash ban — and change only with Elliot's sign-off.
 
@@ -339,7 +353,8 @@ Added 2026-07-11. The funnel's job is not to describe a product but to help the
 customer finish a story and take ownership of their hero. Two lenses govern the
 copy and composition of the reveal and claim pages; both are bounded by the
 honest-psychology policy in `DECISIONS.md` - only truthful levers, never
-manufactured scarcity, countdowns, fake stock, or fabricated proof.
+manufactured scarcity, fake stock, or fabricated proof. Countdowns are allowed
+only when they count down to a real date.
 
 **Hoffman (Interface Theory of Perception).** People do not perceive the
 "objective" product - resin, labor, print time. They act on the *fitness
@@ -373,7 +388,8 @@ Honest levers in use, each mapped to a real fact (never fabricated):
 - **Reciprocity** - the concept reveal was genuinely free.
 - **Unity** - the hero is family made heroic.
 
-Deliberately unused: scarcity theater, countdowns, fake stock, fabricated social
+In use since 2026-12-28: **real deadlines** (the Valentine's order-by dates and
+the sale end) with live countdowns. Deliberately unused: scarcity theater, fake stock, fabricated social
 proof.
 
 **Composition at the decision point.**
@@ -390,6 +406,21 @@ proof.
   this reason (kept in `.tmp/media-collection/SizeScale.tsx` for reuse).
 - *Victory framing.* Checkout is claiming, not paying (see "Voice and copy").
 - Product size copy states **152 mm body (about 6 inches), with the base adding height**. Do not describe 152 mm as the complete assembled height; finished dimensions come from server measurement.
+
+## Sale pricing (Valentine's Day Sale)
+
+Added 2026-12-28. `apps/web/lib/promo.ts` holds the sale name, dates, order-by
+cutoffs and prices; `usePromo()` renders sale UI only after hydration from the
+visitor's clock (the landing page is prerendered and revalidates hourly).
+Surfaces: the ink sale bar (`components/promo/PromoBits.tsx`) on `/`, `/start`
+and Page 4, with a live countdown to the next real deadline (narrow screens
+show the order-by date instead); the landing offer section
+(`LandingOffer.tsx`) right after the hero; and per-finish prices plus delivery
+lines in Page 4's `OfferBlock`, which pre-selects the finish that still arrives
+by Feb 14. Phases: before Jan 24 both finishes promise Valentine's delivery;
+Jan 24 to Feb 2 only 4-color does and is pre-selected; Feb 3 to Feb 14 the sale
+continues with no delivery promise; from Feb 15 the bar disappears and regular
+prices show. Checkout mirrors the schedule server-side (see `DECISIONS.md`).
 
 ## File map
 
@@ -409,6 +440,8 @@ proof.
 - `apps/web/components/LandingSections.tsx` — how-it-works, gallery, why, CTA.
 - `apps/web/components/LandingFooter.tsx` — footer.
 - `apps/web/lib/useFrameScrub.ts` — canvas scrub driver.
+- `apps/web/lib/promo.ts`, `apps/web/lib/usePromo.ts` — sale schedule, prices, countdown clock.
+- `apps/web/components/promo/PromoBits.tsx`, `apps/web/components/LandingOffer.tsx` — sale bar, price tag, delivery line, landing offer.
 - `apps/web/public/landing/hero/{desktop,mobile}/frame-####.webp` — frame sets.
 - `apps/web/public/manifest.webmanifest` — PWA name/start_url.
 

@@ -1,7 +1,10 @@
 "use client";
 
 import { AlertCircle, Loader2, Lock, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { DeliveryLine, PriceTag } from "@/components/promo/PromoBits";
+import { SALE } from "@/lib/promo";
+import { usePromo } from "@/lib/usePromo";
 
 type PaintOption = "painted" | "unpainted";
 
@@ -36,10 +39,11 @@ const tiers: Array<{
   },
 ];
 
-// The claim moment: finish choice, two true trust claims, the customer's own
-// unboxing render, and the checkout CTA. No prices (final price shows at
-// checkout), no guarantee copy, no urgency theater. Scene status never reaches
-// this component.
+// The claim moment: finish choice with real prices and each finish's true
+// Valentine's delivery date, two true trust claims, the customer's own unboxing
+// render, and the checkout CTA. Prices and dates come from lib/promo.ts, the
+// same schedule checkout applies server-side. Scene status never reaches this
+// component.
 export function OfferBlock({
   heroName,
   unboxingUrl,
@@ -48,7 +52,16 @@ export function OfferBlock({
   error,
   onCheckout,
 }: OfferBlockProps) {
+  const promo = usePromo();
   const [paintOption, setPaintOption] = useState<PaintOption>("painted");
+  const [touched, setTouched] = useState(false);
+
+  // pre-select the finish that still arrives by Valentine's Day, until the
+  // customer picks one themselves
+  const recommended = promo?.recommendedFinish;
+  useEffect(() => {
+    if (!touched && recommended) setPaintOption(recommended);
+  }, [recommended, touched]);
 
   return (
     <section className="panel grid gap-6 rounded-2xl p-6 lg:grid-cols-[1.25fr_1fr] sm:p-8">
@@ -81,17 +94,36 @@ export function OfferBlock({
                   name="paintOption"
                   value={tier.id}
                   checked={selected}
-                  onChange={() => setPaintOption(tier.id)}
+                  onChange={() => {
+                    setTouched(true);
+                    setPaintOption(tier.id);
+                  }}
                 />
                 <span className="block font-bold">{tier.title}</span>
+                <span className="mt-2 block">
+                  {promo ? (
+                    <PriceTag pricing={promo.finishes[tier.id]} />
+                  ) : (
+                    <span className="skeleton-shimmer block h-7 w-24 rounded-md" />
+                  )}
+                </span>
                 <span className="mt-1 block text-sm leading-relaxed text-[var(--muted)]">
                   {tier.body}
                 </span>
+                {promo ? (
+                  <span className="mt-2 block">
+                    <DeliveryLine pricing={promo.finishes[tier.id]} />
+                  </span>
+                ) : null}
               </label>
             );
           })}
         </div>
-        <p className="text-sm text-[var(--muted)]">Final price at checkout.</p>
+        <p className="text-sm text-[var(--muted)]">
+          {promo === null || promo.saleActive
+            ? `Free shipping. ${SALE.name} prices end ${SALE.endsLabel}.`
+            : "Free shipping on every order."}
+        </p>
 
         <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-4 text-sm font-semibold text-[var(--muted)] sm:flex-row sm:items-center sm:gap-6">
           <span className="inline-flex items-center gap-2">

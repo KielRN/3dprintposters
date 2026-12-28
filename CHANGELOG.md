@@ -2,6 +2,12 @@
 
 All notable project changes will be documented in this file.
 
+## [Unreleased] - 2026-12-28
+
+- Replaced the launch sale with a **Valentine's Day Sale** on dev (not yet released to production). Same sale prices, `$129` painted (reg. `$149`) and `$59` 4-color (reg. `$99`), free shipping, through Feb 14, 2027; regular prices return on their own from Feb 15. `apps/web/lib/promo.ts` drives every surface: an ink sale bar with a live countdown to the next real deadline (painted Valentine's delivery Jan 23, 4-color Feb 2, then the sale end) on `/`, `/start` and Page 4; a new landing offer section with real and crossed-out prices; and per-finish prices and delivery lines on Page 4, which now pre-selects the finish that still arrives by Valentine's Day and no longer says "Final price at checkout."
+- Checkout now charges from regular Stripe prices and applies the Valentine's coupon (`valentines-2027-painted` / `valentines-2027-unpainted`) server-side only inside the sale window and only on the regular price (`apps/functions/src/figurinePromo.ts`, mirrored from the web config and drift-tested). Stripe Checkout shows the matching order-by note under the pay button, shipping reads "Free shipping", and order price snapshots record the list price, discount and coupon. Added `scripts/stripe/figurine-pricing.mjs` (shared offers), `npm run stripe:setup-sandbox-pricing`, and moved `setup-live-stripe.mjs` to regular prices plus coupons. Sandbox regular prices and coupons are created; live is unchanged until the release.
+- Rebuilt the landing hero from a new Higgsfield cut: a printed photo becomes her hand-painted Chibi on the "Maya" named base (Seedance 2.6, 121 frames; desktop 16:9, mobile square crop). The frame now sits below the fixed header, mobile copy and CTA are pinned beneath the frame, the wordmark overlay is gone, a "Make theirs from $59" CTA stays visible through the scrub, and the header gains a Start button. Replaced the old Super Hero frames, put the Chibi styles first in the gallery, and added Valentine's title, description and share image (`/og/chibi-gift.jpg`) that switch off after the sale.
+
 ## [Unreleased] - 2026-12-23
 
 - Separated desktop testing into the app-3dprintyou-dev Firebase project. Local Functions use real AI providers and test-mode Stripe. The dev webhook receives sandbox events, and the desktop handles queued builds. Disabled live CRM sync and embedded forms in dev.

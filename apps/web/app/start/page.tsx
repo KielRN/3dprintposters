@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PromoBar } from "@/components/promo/PromoBits";
 import { ComicBanner } from "@/components/storyfront/ComicBanner";
 import { StartAccountPanel } from "@/components/storyfront/StartAccountPanel";
 import { StepPills } from "@/components/storyfront/StepPills";
@@ -35,6 +36,7 @@ export default async function StartPage({ searchParams }: StartPageProps) {
 
   return (
     <main className="min-h-screen bg-[var(--cream)] text-[var(--ink)]">
+      <PromoBar />
       <section className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-5 py-5 sm:px-7 lg:px-10">
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
           <Link

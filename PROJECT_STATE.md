@@ -1,6 +1,10 @@
 # 3DPrintPosters - Project State
 
-Last updated: 2026-12-23
+Last updated: 2026-12-28
+
+## Valentine's Day Sale (dev, not yet released)
+
+The Valentine's Day Sale replaces the launch sale on `dev` (see `DECISIONS.md`): new Chibi landing hero, sale bar with real-deadline countdowns, landing offer section, Page 4 prices, and server-side sale coupons at checkout. Sandbox Stripe has the regular prices and coupons; `apps/functions/.secret.local` points at them. Production is unchanged and still charges the live `$129` / `$59` launch prices with "Free launch shipping" until the release runs (live Stripe setup, then redeploy the four Stripe-bound Functions, then push `main`). Page 4 pricing has typecheck and unit coverage but no browser pass yet; it needs a signed-in dev job with an approved concept.
 
 ## Development environment
 
