@@ -1,16 +1,19 @@
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 
-// Sets public visibility in adminConfig/figurineWorkflow to the four approved
+// Sets public visibility in adminConfig/figurineWorkflow to the approved
 // Chibi launch styles while preserving all other styles (Super Hero, Heroic
 // fantasy, Emoji, etc.) intact as disabled/hidden so admins can keep or
 // re-enable them later without losing prompts, providers, or reference images.
+// Add a style here when the owner approves it for production, or rerunning
+// this script will hide it again.
 
 const publicLaunchStyleIds = new Set([
   "chibi_figure",
   "chibi_female",
   "chibi_photo_male",
   "chibi_photo_female",
+  "chibi_police",
 ]);
 
 function hasFlag(name) {

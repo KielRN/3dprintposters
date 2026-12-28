@@ -110,7 +110,7 @@ The dev and default aliases target app-3dprintyou-dev. The production alias targ
 
 As of 2026-05-23, the active priority is customer acquisition and business-model proof, not more poster-relief tuning. Build toward a PrintU-like personalized figurine workflow first:
 
-Launch scope was finalized on 2026-08-26 as Chibi-only: `chibi_photo_female` (Chibi female), `chibi_photo_male` (Chibi male), `chibi_female` (Chibi heroic fantasy female), and `chibi_figure` (Chibi heroic fantasy male). Other styles did not meet the owner's launch-quality bar and must remain disabled or admin/R&D-only unless a later reviewed decision explicitly restores them. The implemented Hi3D direct Multi-Image-to-3D styles are not launch offers.
+Launch scope was finalized on 2026-08-26 as Chibi-only: `chibi_photo_female` (Chibi female), `chibi_photo_male` (Chibi male), `chibi_female` (Chibi heroic fantasy female), and `chibi_figure` (Chibi heroic fantasy male). `chibi_police` (Chibi Police) joined them on 2026-12-28 by owner approval. Other styles did not meet the owner's launch-quality bar and must remain disabled or admin/R&D-only unless a later reviewed decision explicitly restores them. The implemented Hi3D direct Multi-Image-to-3D styles are not launch offers.
 
 1. User uploads a photo.
 2. User chooses figurine style, with MakerWorld PrintU as UX reference: Bobblehead, Chibi, Cartoon, Emoji, or provider-backed equivalents.
