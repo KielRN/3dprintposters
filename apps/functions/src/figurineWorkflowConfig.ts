@@ -283,6 +283,38 @@ export const approvedChibiPoliceStyle: WorkflowStyleConfig = {
   referenceImages: [],
 };
 
+// Chibi US Navy Enlisted mirrors the Chibi Police pattern (Chibi male
+// realistic_person + Creative Lab path with a proofOutfit). Men only: the
+// enlisted (E-6 and below) Service Dress Blue jumper and white hat. Generic
+// stand-ins replace rank and ribbons; DoD/branch insignia need trademark
+// licensing and raised text prints poorly.
+// Ships disabled; seed-chibi-navy-enlisted-workflow.mjs enables it in dev.
+export const chibiNavyEnlistedOutfitPrompt = [
+  "the U.S. Navy enlisted Service Dress Blue uniform, worn by a man: a dark navy-blue wool pullover jumper with long sleeves and a V-neck, worn outside the trousers so its hem covers the waistband, and a large square sailor collar (a flat flap that lies over the shoulders and hangs square across the upper back) trimmed with three thin white stripes along its edges and a small plain white star in each front corner;",
+  "a black neckerchief rolled diagonally, passed under the collar, and tied in a neat square knot at the bottom of the V-neck, with a white crew-neck undershirt just visible inside the V;",
+  "three thin white stripes around each cuff; unlike a real Navy jumper, this one has no rating badge or sleeve patch at all, so both upper sleeves are bare, plain navy fabric from shoulder to cuff;",
+  "a short row of three small plain solid-color ribbon bars above the left chest;",
+  "dark navy-blue broadfall dress trousers with a smooth flap front, straight wide legs, and a sharp crease;",
+  "polished black dress shoes;",
+  "and the classic round white canvas sailor's hat (the white \"Dixie cup\" hat) with its brim turned up evenly all the way around, worn squarely on the head and sitting high enough that the full face, eyebrows, and hairline stay visible.",
+  "The man's own hairstyle and hair length stay exactly as in the photo and show naturally below the hat, never tucked up or shortened.",
+  "The uniform carries no words, letters, numbers, or name tapes, and no official seals, branch emblems, anchors, eagles, or other real military insignia; the ribbons are plain generic stand-ins. No weapons.",
+].join(" ");
+
+export const approvedChibiNavyEnlistedStyle: WorkflowStyleConfig = {
+  id: "chibi_navy_enlisted",
+  label: "Chibi US Navy Enlisted",
+  productType: "figurine",
+  proofMode: "generated_options",
+  proofRendering: "realistic_person",
+  proofOutfit: chibiNavyEnlistedOutfitPrompt,
+  generationWorkflow: "creative_lab_figure",
+  prompt:
+    "The subject is male; preserve his facial hair (beard, mustache, stubble, or clean-shaven) exactly as in the photo.",
+  enabled: false,
+  referenceImages: [],
+};
+
 const defaultStyles: WorkflowStyleConfig[] = [
   {
     id: "creative_lab_figure",
@@ -300,6 +332,7 @@ const defaultStyles: WorkflowStyleConfig[] = [
   approvedChibiPhotoMaleStyle,
   approvedChibiPhotoFemaleStyle,
   approvedChibiPoliceStyle,
+  approvedChibiNavyEnlistedStyle,
   approvedHeroicFantasyMaleStyle,
   approvedHeroicFantasyFemaleStyle,
   {

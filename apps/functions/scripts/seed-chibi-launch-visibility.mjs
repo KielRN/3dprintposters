@@ -16,11 +16,19 @@ const publicLaunchStyleIds = new Set([
   "chibi_police",
 ]);
 
+// Styles built for owner review stay public in dev only. They are never made
+// public in production by this script; the owner releases a style there by
+// adding it to publicLaunchStyleIds.
+const devReviewStyleIds = new Set([
+  "chibi_navy_enlisted",
+]);
+
 function hasFlag(name) {
   return process.argv.includes(name);
 }
 
-function applyVisibility(config) {
+function applyVisibility(config, projectId) {
+  const isProduction = projectId === "app-3dprintyou";
   const styles = Array.isArray(config.styles) ? config.styles : [];
   if (styles.length === 0) {
     throw new Error(
@@ -30,7 +38,9 @@ function applyVisibility(config) {
 
   const nextStyles = styles.map((style) => ({
     ...style,
-    enabled: publicLaunchStyleIds.has(style?.id),
+    enabled:
+      publicLaunchStyleIds.has(style?.id) ||
+      (!isProduction && devReviewStyleIds.has(style?.id)),
   }));
 
   const publicCount = nextStyles.filter((style) => style.enabled).length;
@@ -63,7 +73,7 @@ async function main() {
   }
 
   const currentConfig = snapshot.data() ?? {};
-  const nextConfig = applyVisibility(currentConfig);
+  const nextConfig = applyVisibility(currentConfig, projectId);
 
   console.log(
     JSON.stringify(

@@ -221,6 +221,7 @@ const styleLabels: Record<string, string> = {
   chibi_photo_male: "Chibi Male",
   chibi_photo_female: "Chibi Female",
   chibi_police: "Chibi Police",
+  chibi_navy_enlisted: "Chibi US Navy Enlisted",
   heroic_fantasy_male: "Heroic Fantasy Male",
   heroic_fantasy_female: "Heroic Fantasy Female",
   bobblehead: "Bobblehead",

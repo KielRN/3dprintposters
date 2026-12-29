@@ -11,6 +11,7 @@ import {
   resolveTemplateFaceSwapPrompt,
 } from "../lib/aiProvider.js";
 import {
+  approvedChibiNavyEnlistedStyle,
   approvedChibiPoliceStyle,
   defaultTemplateFaceSwapPrompt,
 } from "../lib/figurineWorkflowConfig.js";
@@ -218,4 +219,28 @@ test("realistic_person proofOutfit replaces the customer's clothing lines only",
     police.split("\n").slice(-5).join("\n"),
     ownClothes.split("\n").slice(-5).join("\n"),
   );
+});
+
+test("Chibi US Navy Enlisted proof dresses the man in dress blues and keeps his facial hair", () => {
+  const navy = buildFigurineProofPrompt({
+    jobId: "job-1",
+    uid: "uid-1",
+    sourceImagePath: "uploads/uid-1/job-1/source.jpg",
+    proofRendering: approvedChibiNavyEnlistedStyle.proofRendering,
+    selectedStyle: approvedChibiNavyEnlistedStyle.id,
+    selectedStyleLabel: approvedChibiNavyEnlistedStyle.label,
+    stylePrompt: approvedChibiNavyEnlistedStyle.prompt,
+    proofOutfit: approvedChibiNavyEnlistedStyle.proofOutfit,
+  });
+
+  assert.match(
+    navy,
+    /^Outfit: replace the person's own clothing entirely, head to toe, with the U\.S\. Navy enlisted Service Dress Blue uniform, worn by a man/m,
+  );
+  assert.match(
+    navy,
+    /Style prompt: The subject is male; preserve his facial hair \(beard, mustache, stubble, or clean-shaven\) exactly as in the photo\./,
+  );
+  assert.match(navy, /Selected figurine style: Chibi US Navy Enlisted\./);
+  assert.doesNotMatch(navy, /their actual clothing/);
 });

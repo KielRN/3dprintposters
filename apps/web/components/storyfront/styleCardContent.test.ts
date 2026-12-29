@@ -9,6 +9,7 @@ describe("styleCardContent", () => {
       "chibi_photo_male",
       "chibi_photo_female",
       "chibi_police",
+      "chibi_navy_enlisted",
       "heroic_fantasy_male",
       "heroic_fantasy_female",
       "creative_lab_figure",

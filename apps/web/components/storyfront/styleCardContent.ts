@@ -58,6 +58,10 @@ const cards: Record<
     description: "Your favorite officer in full uniform, as a friendly chibi.",
     bannerTitle: "The Chibi Officer",
   },
+  chibi_navy_enlisted: {
+    description: "Your sailor in dress blues and the white hat, as a friendly chibi.",
+    bannerTitle: "The Chibi Sailor",
+  },
   heroic_fantasy_male: {
     description: "A grounded warrior sculpt with real stature.",
     bannerTitle: "The Fantasy Warrior",

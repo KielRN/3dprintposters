@@ -32,6 +32,8 @@
     "seed:chibi-launch-visibility:dry-run": "node scripts/seed-chibi-launch-visibility.mjs --dry-run",
     "seed:chibi-police-workflow": "npm run build && node scripts/seed-chibi-police-workflow.mjs",
     "seed:chibi-police-workflow:dry-run": "npm run build && node scripts/seed-chibi-police-workflow.mjs --dry-run",
+    "seed:chibi-navy-enlisted-workflow": "npm run build && node scripts/seed-chibi-navy-enlisted-workflow.mjs",
+    "seed:chibi-navy-enlisted-workflow:dry-run": "npm run build && node scripts/seed-chibi-navy-enlisted-workflow.mjs --dry-run",
     "repair:stale-generation-jobs": "node scripts/repair-stale-generation-jobs.mjs"
   },
   "engines": {

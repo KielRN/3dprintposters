@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  approvedChibiNavyEnlistedStyle,
   approvedChibiPoliceStyle,
+  chibiNavyEnlistedOutfitPrompt,
   chibiPoliceOutfitPrompt,
   maxWorkflowStyleReferenceImages,
   normalizeDirectMultiImageProviderSelection,
@@ -775,6 +777,44 @@ test("Chibi police mirrors Chibi male with an outfit and ships disabled by defau
   assert.match(chibiPoliceOutfitPrompt, /no firearm/);
   assert.equal(chibiMale.proofOutfit, undefined);
   assert.ok(!visibleWorkflowStyles(config).some((s) => s.id === "chibi_police"));
+});
+
+test("Chibi US Navy Enlisted mirrors Chibi male with a dress-blues outfit and ships disabled", () => {
+  const config = normalizeFigurineWorkflowConfig({});
+  const navy = config.styles.find((style) => style.id === "chibi_navy_enlisted");
+  const chibiMale = config.styles.find(
+    (style) => style.id === "chibi_photo_male",
+  );
+
+  assert.equal(navy.label, "Chibi US Navy Enlisted");
+  assert.equal(navy.enabled, false);
+  assert.equal(navy.proofMode, chibiMale.proofMode);
+  assert.equal(navy.proofRendering, chibiMale.proofRendering);
+  assert.equal(navy.generationWorkflow, chibiMale.generationWorkflow);
+  assert.equal(navy.provider, undefined);
+  assert.deepEqual(navy.referenceImages, []);
+  // Men only: same style prompt as Chibi male.
+  assert.equal(navy.prompt, chibiMale.prompt);
+  assert.equal(navy.proofOutfit, chibiNavyEnlistedOutfitPrompt);
+  assert.match(chibiNavyEnlistedOutfitPrompt, /Service Dress Blue uniform, worn by a man/);
+  assert.match(chibiNavyEnlistedOutfitPrompt, /square sailor collar/);
+  assert.match(chibiNavyEnlistedOutfitPrompt, /black neckerchief/);
+  assert.match(chibiNavyEnlistedOutfitPrompt, /white "Dixie cup" hat/);
+  assert.match(chibiNavyEnlistedOutfitPrompt, /full face, eyebrows, and hairline stay visible/);
+  assert.match(chibiNavyEnlistedOutfitPrompt, /no words, letters, numbers, or name tapes/);
+  assert.match(chibiNavyEnlistedOutfitPrompt, /no official seals, branch emblems, anchors, eagles/);
+  assert.ok(
+    !visibleWorkflowStyles(config).some((s) => s.id === "chibi_navy_enlisted"),
+  );
+
+  const seeded = normalizeFigurineWorkflowConfig({
+    styles: [{ ...approvedChibiNavyEnlistedStyle, enabled: true }],
+  });
+  assert.equal(seeded.styles[0].proofOutfit, chibiNavyEnlistedOutfitPrompt);
+  assert.equal(
+    "proofOutfit" in publicFigurineWorkflowConfig(seeded).styles[0],
+    false,
+  );
 });
 
 test("proofOutfit survives normalization only on realistic_person styles", () => {
