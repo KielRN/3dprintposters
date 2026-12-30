@@ -3,8 +3,10 @@ import test from "node:test";
 
 import {
   approvedChibiNavyEnlistedStyle,
+  approvedChibiNavyOfficerStyle,
   approvedChibiPoliceStyle,
   chibiNavyEnlistedOutfitPrompt,
+  chibiNavyOfficerOutfitPrompt,
   chibiPoliceOutfitPrompt,
   maxWorkflowStyleReferenceImages,
   normalizeDirectMultiImageProviderSelection,
@@ -811,6 +813,67 @@ test("Chibi US Navy Enlisted mirrors Chibi male with a dress-blues outfit and sh
     styles: [{ ...approvedChibiNavyEnlistedStyle, enabled: true }],
   });
   assert.equal(seeded.styles[0].proofOutfit, chibiNavyEnlistedOutfitPrompt);
+  assert.equal(
+    "proofOutfit" in publicFigurineWorkflowConfig(seeded).styles[0],
+    false,
+  );
+});
+
+test("the style cap leaves room for the whole style line", () => {
+  const defaults = normalizeFigurineWorkflowConfig({});
+  // Every checked-in default survives; none is cut off by the cap.
+  for (const id of ["chibi_navy_officer", "cartoon_figure", "bobblehead"]) {
+    assert.ok(defaults.styles.some((style) => style.id === id), id);
+  }
+
+  // A saved config with more than the old 12-style cap still validates
+  // and keeps every style, instead of falling back to the defaults.
+  const extra = Array.from({ length: 6 }, (_, index) => ({
+    ...approvedChibiNavyOfficerStyle,
+    id: `cap_check_${index}`,
+    label: `Cap Check ${index}`,
+  }));
+  const saved = { styles: [...defaults.styles, ...extra] };
+  assert.ok(saved.styles.length > 12);
+  assert.equal(validateFigurineWorkflowConfigInput(saved), null);
+  const normalized = normalizeFigurineWorkflowConfig(saved);
+  assert.ok(normalized.styles.some((style) => style.id === "cap_check_5"));
+});
+
+test("Chibi US Navy Officer mirrors Chibi male with an officer dress-blues outfit and ships disabled", () => {
+  const config = normalizeFigurineWorkflowConfig({});
+  const officer = config.styles.find((style) => style.id === "chibi_navy_officer");
+  const chibiMale = config.styles.find(
+    (style) => style.id === "chibi_photo_male",
+  );
+
+  assert.equal(officer.label, "Chibi US Navy Officer");
+  assert.equal(officer.enabled, false);
+  assert.equal(officer.proofMode, chibiMale.proofMode);
+  assert.equal(officer.proofRendering, chibiMale.proofRendering);
+  assert.equal(officer.generationWorkflow, chibiMale.generationWorkflow);
+  assert.equal(officer.provider, undefined);
+  assert.deepEqual(officer.referenceImages, []);
+  // Men only: same style prompt as Chibi male.
+  assert.equal(officer.prompt, chibiMale.prompt);
+  assert.equal(officer.proofOutfit, chibiNavyOfficerOutfitPrompt);
+  assert.notEqual(chibiNavyOfficerOutfitPrompt, chibiNavyEnlistedOutfitPrompt);
+  assert.match(chibiNavyOfficerOutfitPrompt, /officer Service Dress Blue uniform, worn by a man/);
+  assert.match(chibiNavyOfficerOutfitPrompt, /double-breasted suit coat/);
+  assert.match(chibiNavyOfficerOutfitPrompt, /six plain gold-colored buttons/);
+  assert.match(chibiNavyOfficerOutfitPrompt, /black four-in-hand necktie/);
+  assert.match(chibiNavyOfficerOutfitPrompt, /white-topped officer's combination cap/);
+  assert.match(chibiNavyOfficerOutfitPrompt, /full face, eyebrows, and hairline stay visible/);
+  assert.match(chibiNavyOfficerOutfitPrompt, /no words, letters, numbers, or name tapes/);
+  assert.match(chibiNavyOfficerOutfitPrompt, /no official seals, branch emblems, anchors, eagles/);
+  assert.ok(
+    !visibleWorkflowStyles(config).some((s) => s.id === "chibi_navy_officer"),
+  );
+
+  const seeded = normalizeFigurineWorkflowConfig({
+    styles: [{ ...approvedChibiNavyOfficerStyle, enabled: true }],
+  });
+  assert.equal(seeded.styles[0].proofOutfit, chibiNavyOfficerOutfitPrompt);
   assert.equal(
     "proofOutfit" in publicFigurineWorkflowConfig(seeded).styles[0],
     false,

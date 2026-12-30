@@ -148,6 +148,10 @@ export type FigurineWorkflowConfigResponse = {
   roleGate?: unknown;
 };
 
+// Mirrors the Functions cap. The style line adds a style per run, so leave
+// room well past the current count; a saved config over the cap fails
+// validation and falls back to defaults.
+const maxWorkflowStyles = 32;
 export const maxWorkflowStyleReferenceImages = 4;
 export const maxWorkflowStyleReferenceImageBytes = 5 * 1024 * 1024;
 const referenceImageStoragePathPattern =
@@ -284,6 +288,34 @@ const approvedChibiNavyEnlistedStyle: WorkflowStyleConfig = {
   referenceImages: [],
 };
 
+// Mirrors the Functions-side Chibi US Navy Officer outfit. Disabled in
+// checked-in defaults; seed-chibi-navy-officer-workflow.mjs enables it in dev.
+export const chibiNavyOfficerOutfitPrompt = [
+  "the U.S. Navy officer Service Dress Blue uniform, worn by a man: a dark navy-blue wool double-breasted suit coat with peaked lapels and six smooth, plain domed gold-colored buttons with no design stamped on them, in two vertical rows of three, buttoned closed, with no shoulder boards;",
+  "a crisp white long-sleeved dress shirt with a turndown collar and a black four-in-hand necktie;",
+  "two plain thin gold stripes around each sleeve just above the cuff; unlike a real Navy officer's coat, there is no star or any other device above the stripes, so the sleeve above them is bare, plain navy fabric;",
+  "a short row of three small plain solid-color ribbon bars above the left breast;",
+  "matching dark navy-blue dress trousers with a sharp crease and no side stripe;",
+  "polished black dress shoes;",
+  "and a white-topped officer's combination cap (a peaked service cap) with a glossy black visor, a black band, and a thin plain gold chin strap; unlike a real Navy officer's cap, its front carries no eagle, shield, anchor, or crest at all, only one small, completely plain, smooth round gold disc; the cap is worn squarely and set back high on the crown so the whole forehead, eyebrows, and hairline stay visible.",
+  "The man's own hairstyle and hair length stay exactly as in the photo and show naturally below the cap, never tucked up or shortened.",
+  "The uniform carries no words, letters, numbers, or name tapes, and no official seals, branch emblems, anchors, eagles, stars, shields, or other real military insignia; the cap badge, sleeve stripes, and ribbons are plain generic stand-ins. No weapons and no sword.",
+].join(" ");
+
+const approvedChibiNavyOfficerStyle: WorkflowStyleConfig = {
+  id: "chibi_navy_officer",
+  label: "Chibi US Navy Officer",
+  productType: "figurine",
+  proofMode: "generated_options",
+  proofRendering: "realistic_person",
+  proofOutfit: chibiNavyOfficerOutfitPrompt,
+  generationWorkflow: "creative_lab_figure",
+  prompt:
+    "The subject is male; preserve his facial hair (beard, mustache, stubble, or clean-shaven) exactly as in the photo.",
+  enabled: false,
+  referenceImages: [],
+};
+
 export const defaultFigurineWorkflowConfig: FigurineWorkflowConfig = {
   proofGenerationCount: 4,
   baseProofPrompt: [
@@ -310,6 +342,7 @@ export const defaultFigurineWorkflowConfig: FigurineWorkflowConfig = {
     approvedChibiPhotoFemaleStyle,
     approvedChibiPoliceStyle,
     approvedChibiNavyEnlistedStyle,
+    approvedChibiNavyOfficerStyle,
     approvedHeroicFantasyMaleStyle,
     approvedHeroicFantasyFemaleStyle,
     {
@@ -365,7 +398,7 @@ export function normalizeFigurineWorkflowConfig(
     ? config.styles
         .map(normalizeWorkflowStyle)
         .filter((style): style is WorkflowStyleConfig => Boolean(style))
-        .slice(0, 12)
+        .slice(0, maxWorkflowStyles)
     : defaultFigurineWorkflowConfig.styles;
   const safeStyles =
     styles.length > 0 ? styles : defaultFigurineWorkflowConfig.styles;
@@ -584,7 +617,7 @@ function ensureApprovedChibiStyle(
       ...styles.slice(0, 1),
       approvedChibiStyle,
       ...styles.slice(1),
-    ].slice(0, 12);
+    ].slice(0, maxWorkflowStyles);
     return {
       styles: withChibi,
       visibleStyleCount: Math.max(
@@ -628,7 +661,7 @@ function ensureApprovedChibiFemaleStyle(
       ...styles.slice(0, insertIndex),
       approvedChibiFemaleStyle,
       ...styles.slice(insertIndex),
-    ].slice(0, 12);
+    ].slice(0, maxWorkflowStyles);
     return {
       styles: withChibiFemale,
       visibleStyleCount: Math.max(
@@ -689,7 +722,7 @@ function ensureApprovedHeroicFantasyMaleStyle(
       ...styles.slice(0, insertIndex),
       approvedHeroicFantasyMaleStyle,
       ...styles.slice(insertIndex),
-    ].slice(0, 12);
+    ].slice(0, maxWorkflowStyles);
     return {
       styles: withHeroic,
       visibleStyleCount,
@@ -759,7 +792,7 @@ function ensureApprovedHeroicFantasyFemaleStyle(
       ...styles.slice(0, insertIndex),
       approvedHeroicFantasyFemaleStyle,
       ...styles.slice(insertIndex),
-    ].slice(0, 12);
+    ].slice(0, maxWorkflowStyles);
     return {
       styles: withHeroicFemale,
       visibleStyleCount,

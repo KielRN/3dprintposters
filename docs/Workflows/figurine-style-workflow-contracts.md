@@ -28,6 +28,7 @@ The saved admin config updated on 2026-12-22 has `proofGenerationCount: 4` and `
 | `chibi_photo_female` | Chibi female | Yes | **Yes** | `generated_options` | `realistic_person` | `creative_lab_figure` | Meshy Creative Lab | 0 | Meshy prototype concept |
 | `chibi_police` | Chibi Police | Yes (since 2026-12-28) | **Yes** | `generated_options` | `realistic_person` + `proofOutfit` | `creative_lab_figure` | Meshy Creative Lab | 0 | Meshy prototype concept |
 | `chibi_navy_enlisted` | Chibi US Navy Enlisted | Dev only (since 2026-12-28) | **No** (owner review) | `generated_options` | `realistic_person` + `proofOutfit` | `creative_lab_figure` | Meshy Creative Lab | 0 | Meshy prototype concept |
+| `chibi_navy_officer` | Chibi US Navy Officer | Dev only (since 2026-12-29) | **No** (owner review) | `generated_options` | `realistic_person` + `proofOutfit` | `creative_lab_figure` | Meshy Creative Lab | 0 | Meshy prototype concept |
 | `heroic_fantasy_male` | Heroic fantasy male | No | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `hitem3dv2.1` | 1 | Vertex swapped template image |
 | `heroic_fantasy_female` | Heroic fantasy female | No | **No** | `template_face_swap` | None | `direct_multi_image_to_3d` | `hi3d` / `scene-portraitv2.1` | 1 | Vertex swapped template image |
 | `emoji_avatar` | Emoji Avatar | No | **No** | `generated_options` | None | `creative_lab_figure` | Meshy Creative Lab if enabled | 0 | Vertex proof options unless changed |
@@ -75,11 +76,11 @@ Styles: `chibi_figure`, `chibi_female`.
 
 ### Realistic Person Cleanup + Creative Lab
 
-Styles: `chibi_photo_male`, `chibi_photo_female`, `chibi_police` (public since 2026-12-28), and `chibi_navy_enlisted` (dev only, awaiting owner review).
+Styles: `chibi_photo_male`, `chibi_photo_female`, `chibi_police` (public since 2026-12-28), and `chibi_navy_enlisted` and `chibi_navy_officer` (dev only, awaiting owner review).
 
 - There is no admin template/reference image.
 - Vertex/Gemini creates one internal realistic full-body cleanup render from the customer photo.
-- An optional `proofOutfit` (editable in `/admin` Workflow Controls as **Outfit**) replaces the customer's own clothing in that render. `chibi_police` uses it for a plain navy police uniform with no lettering, numbers, agency insignia, or firearm. `chibi_navy_enlisted` (men only) uses it for the Navy enlisted Service Dress Blue jumper, black neckerchief and white hat, with plain sleeves, generic ribbon bars, and no lettering, seals, anchors, eagles, or other branch insignia; `seed-chibi-launch-visibility.mjs` keeps it public in dev only (`devReviewStyleIds`). Styles without it keep the customer's clothing, and their prompt is byte-identical to before. Meshy Creative Lab receives only the image, so the outfit must come from the Vertex render.
+- An optional `proofOutfit` (editable in `/admin` Workflow Controls as **Outfit**) replaces the customer's own clothing in that render. `chibi_police` uses it for a plain navy police uniform with no lettering, numbers, agency insignia, or firearm. `chibi_navy_enlisted` (men only) uses it for the Navy enlisted Service Dress Blue jumper, black neckerchief and white hat, with plain sleeves, generic ribbon bars, and no lettering, seals, anchors, eagles, or other branch insignia; `seed-chibi-launch-visibility.mjs` keeps it public in dev only (`devReviewStyleIds`). `chibi_navy_officer` (men only) uses it for the Navy officer Service Dress Blue double-breasted coat with six gold buttons, white shirt and black tie, and the white-topped combination cap, with two plain gold sleeve stripes, a plain round cap badge, generic ribbon bars, and no lettering, seals, anchors, eagles, stars, or other branch insignia; it is also a dev-review style. Styles without it keep the customer's clothing, and their prompt is byte-identical to before. Meshy Creative Lab receives only the image, so the outfit must come from the Vertex render.
 - The customer does not review the internal cleanup render.
 - Meshy Creative Lab prototype performs the Chibi stylization and creates the single customer-reviewed concept.
 - Approval records the Meshy concept.

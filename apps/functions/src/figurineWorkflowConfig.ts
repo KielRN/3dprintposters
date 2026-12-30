@@ -162,7 +162,10 @@ export const figurineWorkflowConfigCollection = "adminConfig";
 export const figurineWorkflowConfigDocId = "figurineWorkflow";
 
 const maxProofGenerationCount = 4;
-const maxWorkflowStyles = 12;
+// The style line adds a style per run, so leave room well past the current
+// count. A saved config over the cap fails the schema, and normalize then
+// falls back to the checked-in defaults for every style.
+const maxWorkflowStyles = 32;
 export const maxWorkflowStyleReferenceImages = 4;
 export const maxWorkflowStyleReferenceImageBytes = 5 * 1024 * 1024;
 const referenceImageStoragePathPattern =
@@ -315,6 +318,38 @@ export const approvedChibiNavyEnlistedStyle: WorkflowStyleConfig = {
   referenceImages: [],
 };
 
+// Chibi US Navy Officer mirrors Chibi US Navy Enlisted (Chibi male
+// realistic_person + Creative Lab with a proofOutfit). Men only: the officer
+// Service Dress Blue double-breasted coat and white-topped combination cap.
+// Generic stand-ins replace the cap device, sleeve rank, and ribbons; DoD/branch
+// insignia need trademark licensing and raised text prints poorly.
+// Ships disabled; seed-chibi-navy-officer-workflow.mjs enables it in dev.
+export const chibiNavyOfficerOutfitPrompt = [
+  "the U.S. Navy officer Service Dress Blue uniform, worn by a man: a dark navy-blue wool double-breasted suit coat with peaked lapels and six smooth, plain domed gold-colored buttons with no design stamped on them, in two vertical rows of three, buttoned closed, with no shoulder boards;",
+  "a crisp white long-sleeved dress shirt with a turndown collar and a black four-in-hand necktie;",
+  "two plain thin gold stripes around each sleeve just above the cuff; unlike a real Navy officer's coat, there is no star or any other device above the stripes, so the sleeve above them is bare, plain navy fabric;",
+  "a short row of three small plain solid-color ribbon bars above the left breast;",
+  "matching dark navy-blue dress trousers with a sharp crease and no side stripe;",
+  "polished black dress shoes;",
+  "and a white-topped officer's combination cap (a peaked service cap) with a glossy black visor, a black band, and a thin plain gold chin strap; unlike a real Navy officer's cap, its front carries no eagle, shield, anchor, or crest at all, only one small, completely plain, smooth round gold disc; the cap is worn squarely and set back high on the crown so the whole forehead, eyebrows, and hairline stay visible.",
+  "The man's own hairstyle and hair length stay exactly as in the photo and show naturally below the cap, never tucked up or shortened.",
+  "The uniform carries no words, letters, numbers, or name tapes, and no official seals, branch emblems, anchors, eagles, stars, shields, or other real military insignia; the cap badge, sleeve stripes, and ribbons are plain generic stand-ins. No weapons and no sword.",
+].join(" ");
+
+export const approvedChibiNavyOfficerStyle: WorkflowStyleConfig = {
+  id: "chibi_navy_officer",
+  label: "Chibi US Navy Officer",
+  productType: "figurine",
+  proofMode: "generated_options",
+  proofRendering: "realistic_person",
+  proofOutfit: chibiNavyOfficerOutfitPrompt,
+  generationWorkflow: "creative_lab_figure",
+  prompt:
+    "The subject is male; preserve his facial hair (beard, mustache, stubble, or clean-shaven) exactly as in the photo.",
+  enabled: false,
+  referenceImages: [],
+};
+
 const defaultStyles: WorkflowStyleConfig[] = [
   {
     id: "creative_lab_figure",
@@ -333,6 +368,7 @@ const defaultStyles: WorkflowStyleConfig[] = [
   approvedChibiPhotoFemaleStyle,
   approvedChibiPoliceStyle,
   approvedChibiNavyEnlistedStyle,
+  approvedChibiNavyOfficerStyle,
   approvedHeroicFantasyMaleStyle,
   approvedHeroicFantasyFemaleStyle,
   {
