@@ -22,6 +22,7 @@ const publicLaunchStyleIds = new Set([
 const devReviewStyleIds = new Set([
   "chibi_navy_enlisted",
   "chibi_navy_officer",
+  "chibi_air_force_enlisted",
 ]);
 
 function hasFlag(name) {

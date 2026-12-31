@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  approvedChibiAirForceEnlistedStyle,
   approvedChibiNavyEnlistedStyle,
   approvedChibiNavyOfficerStyle,
   approvedChibiPoliceStyle,
+  chibiAirForceEnlistedOutfitPrompt,
   chibiNavyEnlistedOutfitPrompt,
   chibiNavyOfficerOutfitPrompt,
   chibiPoliceOutfitPrompt,
@@ -860,10 +862,10 @@ test("Chibi US Navy Officer mirrors Chibi male with an officer dress-blues outfi
   assert.notEqual(chibiNavyOfficerOutfitPrompt, chibiNavyEnlistedOutfitPrompt);
   assert.match(chibiNavyOfficerOutfitPrompt, /officer Service Dress Blue uniform, worn by a man/);
   assert.match(chibiNavyOfficerOutfitPrompt, /double-breasted suit coat/);
-  assert.match(chibiNavyOfficerOutfitPrompt, /six plain gold-colored buttons/);
+  assert.match(chibiNavyOfficerOutfitPrompt, /six smooth, plain domed gold-colored buttons/);
   assert.match(chibiNavyOfficerOutfitPrompt, /black four-in-hand necktie/);
   assert.match(chibiNavyOfficerOutfitPrompt, /white-topped officer's combination cap/);
-  assert.match(chibiNavyOfficerOutfitPrompt, /full face, eyebrows, and hairline stay visible/);
+  assert.match(chibiNavyOfficerOutfitPrompt, /whole forehead, eyebrows, and hairline stay visible/);
   assert.match(chibiNavyOfficerOutfitPrompt, /no words, letters, numbers, or name tapes/);
   assert.match(chibiNavyOfficerOutfitPrompt, /no official seals, branch emblems, anchors, eagles/);
   assert.ok(
@@ -874,6 +876,53 @@ test("Chibi US Navy Officer mirrors Chibi male with an officer dress-blues outfi
     styles: [{ ...approvedChibiNavyOfficerStyle, enabled: true }],
   });
   assert.equal(seeded.styles[0].proofOutfit, chibiNavyOfficerOutfitPrompt);
+  assert.equal(
+    "proofOutfit" in publicFigurineWorkflowConfig(seeded).styles[0],
+    false,
+  );
+});
+
+test("Chibi US Air Force Enlisted mirrors Chibi male with a service dress outfit and ships disabled", () => {
+  const config = normalizeFigurineWorkflowConfig({});
+  const airman = config.styles.find(
+    (style) => style.id === "chibi_air_force_enlisted",
+  );
+  const chibiMale = config.styles.find(
+    (style) => style.id === "chibi_photo_male",
+  );
+
+  assert.equal(airman.label, "Chibi US Air Force Enlisted");
+  assert.equal(airman.enabled, false);
+  assert.equal(airman.proofMode, chibiMale.proofMode);
+  assert.equal(airman.proofRendering, chibiMale.proofRendering);
+  assert.equal(airman.generationWorkflow, chibiMale.generationWorkflow);
+  assert.equal(airman.provider, undefined);
+  assert.deepEqual(airman.referenceImages, []);
+  // Men only: same style prompt as Chibi male.
+  assert.equal(airman.prompt, chibiMale.prompt);
+  assert.equal(airman.proofOutfit, chibiAirForceEnlistedOutfitPrompt);
+  assert.match(chibiAirForceEnlistedOutfitPrompt, /Air Force enlisted service dress uniform, worn by a man/);
+  assert.match(chibiAirForceEnlistedOutfitPrompt, /single-breasted suit coat with notched lapels/);
+  assert.match(chibiAirForceEnlistedOutfitPrompt, /three smooth, plain domed silver-colored buttons/);
+  assert.match(chibiAirForceEnlistedOutfitPrompt, /light blue long-sleeved dress shirt/);
+  assert.match(chibiAirForceEnlistedOutfitPrompt, /only three simple silver-gray V-shaped stripes/);
+  assert.match(chibiAirForceEnlistedOutfitPrompt, /no lapel pins, discs, or letters/);
+  assert.match(chibiAirForceEnlistedOutfitPrompt, /no star, circle, or any other design in the center/);
+  assert.match(chibiAirForceEnlistedOutfitPrompt, /enlisted flight cap/);
+  assert.match(chibiAirForceEnlistedOutfitPrompt, /whole forehead, eyebrows, and hairline stay visible/);
+  assert.match(chibiAirForceEnlistedOutfitPrompt, /no words, letters, numbers, or name tapes/);
+  assert.match(chibiAirForceEnlistedOutfitPrompt, /no official seals, branch emblems, wings, eagles/);
+  for (const other of [chibiNavyEnlistedOutfitPrompt, chibiNavyOfficerOutfitPrompt]) {
+    assert.notEqual(chibiAirForceEnlistedOutfitPrompt, other);
+  }
+  assert.ok(
+    !visibleWorkflowStyles(config).some((s) => s.id === "chibi_air_force_enlisted"),
+  );
+
+  const seeded = normalizeFigurineWorkflowConfig({
+    styles: [{ ...approvedChibiAirForceEnlistedStyle, enabled: true }],
+  });
+  assert.equal(seeded.styles[0].proofOutfit, chibiAirForceEnlistedOutfitPrompt);
   assert.equal(
     "proofOutfit" in publicFigurineWorkflowConfig(seeded).styles[0],
     false,

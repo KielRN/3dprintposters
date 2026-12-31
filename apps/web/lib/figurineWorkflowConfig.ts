@@ -316,6 +316,40 @@ const approvedChibiNavyOfficerStyle: WorkflowStyleConfig = {
   referenceImages: [],
 };
 
+// Chibi US Air Force Enlisted mirrors Chibi US Navy Enlisted (Chibi male
+// realistic_person + Creative Lab with a proofOutfit). Men only: the Air Force
+// enlisted service dress coat, sleeve chevrons, and the plain flight cap
+// (the required headgear for formations; the peaked service cap is optional).
+// Generic stand-ins replace rank, the "U.S." lapel pins, and ribbons; DoD/branch
+// insignia need trademark licensing and raised text prints poorly.
+// Ships disabled; seed-chibi-air-force-enlisted-workflow.mjs enables it in dev.
+export const chibiAirForceEnlistedOutfitPrompt = [
+  "the U.S. Air Force enlisted service dress uniform, worn by a man: an Air Force blue (a medium-dark blue-gray) wool single-breasted suit coat with notched lapels and three smooth, plain domed silver-colored buttons with no design stamped on them, buttoned closed, with one small welt pocket on the upper left chest, two flapped pockets on the lower front, and no shoulder epaulets;",
+  "a light blue long-sleeved dress shirt with a turndown collar and an Air Force blue four-in-hand necktie;",
+  "on each upper sleeve, halfway between the shoulder and the elbow, a plain enlisted rank chevron of only three simple silver-gray V-shaped stripes pointing up, sewn straight onto the sleeve with no backing patch and no rockers below; unlike real Air Force chevrons, there is no star, circle, or any other design in the center or between the stripes;",
+  "both lapels are completely bare, plain blue fabric: unlike a real Air Force coat, there are no lapel pins, discs, or letters on them;",
+  "a clearly visible short row of three small plain solid-color ribbon bars (red, blue, and green) just above the left chest pocket;",
+  "matching Air Force blue dress trousers with a sharp crease and no side stripe;",
+  "polished black dress shoes;",
+  "and an Air Force blue enlisted flight cap (a soft folding garrison cap with no visor and no piping), completely plain with no badge, pin, or rank on it, tilted slightly to the right and set back high on the crown so the whole forehead, eyebrows, and hairline stay visible.",
+  "The man's own hairstyle and hair length stay exactly as in the photo and show naturally below the cap, never tucked up or shortened.",
+  "The uniform carries no words, letters, numbers, or name tapes, and no official seals, branch emblems, wings, eagles, stars, shields, or other real military insignia; the chevrons and ribbons are plain generic stand-ins. No weapons.",
+].join(" ");
+
+const approvedChibiAirForceEnlistedStyle: WorkflowStyleConfig = {
+  id: "chibi_air_force_enlisted",
+  label: "Chibi US Air Force Enlisted",
+  productType: "figurine",
+  proofMode: "generated_options",
+  proofRendering: "realistic_person",
+  proofOutfit: chibiAirForceEnlistedOutfitPrompt,
+  generationWorkflow: "creative_lab_figure",
+  prompt:
+    "The subject is male; preserve his facial hair (beard, mustache, stubble, or clean-shaven) exactly as in the photo.",
+  enabled: false,
+  referenceImages: [],
+};
+
 export const defaultFigurineWorkflowConfig: FigurineWorkflowConfig = {
   proofGenerationCount: 4,
   baseProofPrompt: [
@@ -343,6 +377,7 @@ export const defaultFigurineWorkflowConfig: FigurineWorkflowConfig = {
     approvedChibiPoliceStyle,
     approvedChibiNavyEnlistedStyle,
     approvedChibiNavyOfficerStyle,
+    approvedChibiAirForceEnlistedStyle,
     approvedHeroicFantasyMaleStyle,
     approvedHeroicFantasyFemaleStyle,
     {
