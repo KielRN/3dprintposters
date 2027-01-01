@@ -350,6 +350,42 @@ const approvedChibiAirForceEnlistedStyle: WorkflowStyleConfig = {
   referenceImages: [],
 };
 
+// Chibi US Air Force Officer mirrors Chibi US Air Force Enlisted (Chibi male
+// realistic_person + Creative Lab with a proofOutfit). Men only: the Air Force
+// officer service dress coat (same three-button coat, plus shoulder epaulets
+// for rank and the thin blue sleeve braid above each cuff) and the peaked
+// officer service cap. Generic stand-ins replace the rank, the "U.S." lapel
+// insignia, the eagle cap badge, and ribbons; DoD/branch insignia need
+// trademark licensing and raised text prints poorly.
+// Ships disabled; seed-chibi-air-force-officer-workflow.mjs enables it in dev.
+export const chibiAirForceOfficerOutfitPrompt = [
+  "the U.S. Air Force officer service dress uniform, worn by a man: an Air Force blue wool single-breasted suit coat (a medium blue-gray, clearly grayer and lighter than navy) with notched lapels and three smooth, plain domed silver-colored buttons with no design stamped on them, buttoned closed, with one small welt pocket on the upper left chest, two flapped pockets on the lower front, and a narrow shoulder epaulet on each shoulder;",
+  "a light blue long-sleeved dress shirt with a turndown collar and an Air Force blue four-in-hand necktie;",
+  "on each epaulet, near the outer end, a plain rank stand-in of two small smooth parallel silver bars;",
+  "around each sleeve, about three inches above the cuff, one thin flat band of slightly darker blue braid, and no chevrons or patches above it;",
+  "both lapels are completely bare, plain blue fabric with no lapel pins, discs, or letters;",
+  "a short row of exactly three small ribbon bars, each one solid color (red, blue, green) with no stripes, just above the left chest pocket;",
+  "matching blue-gray dress trousers with a sharp crease and no side stripe;",
+  "polished black dress shoes;",
+  "and a blue-gray officer's service cap (a peaked cap) with a plain glossy black visor with no embroidery, a blue band, and a thin plain silver chin strap; unlike a real Air Force officer's cap, its front carries no eagle, shield, stars, clouds, or crest at all, only one small, completely plain, smooth round silver disc; the cap is worn squarely and set back high on the crown so the whole forehead, eyebrows, and hairline stay visible.",
+  "The man's own hairstyle and hair length stay exactly as in the photo and show naturally below the cap, never tucked up or shortened.",
+  "The uniform carries no words, letters, numbers, or name tapes, and no official seals, branch emblems, wings, eagles, stars, shields, or other real military insignia; the rank bars, cap badge, and ribbons are plain generic stand-ins. No weapons and no sword.",
+].join(" ");
+
+const approvedChibiAirForceOfficerStyle: WorkflowStyleConfig = {
+  id: "chibi_air_force_officer",
+  label: "Chibi US Air Force Officer",
+  productType: "figurine",
+  proofMode: "generated_options",
+  proofRendering: "realistic_person",
+  proofOutfit: chibiAirForceOfficerOutfitPrompt,
+  generationWorkflow: "creative_lab_figure",
+  prompt:
+    "The subject is male; preserve his facial hair (beard, mustache, stubble, or clean-shaven) exactly as in the photo.",
+  enabled: false,
+  referenceImages: [],
+};
+
 export const defaultFigurineWorkflowConfig: FigurineWorkflowConfig = {
   proofGenerationCount: 4,
   baseProofPrompt: [
@@ -378,6 +414,7 @@ export const defaultFigurineWorkflowConfig: FigurineWorkflowConfig = {
     approvedChibiNavyEnlistedStyle,
     approvedChibiNavyOfficerStyle,
     approvedChibiAirForceEnlistedStyle,
+    approvedChibiAirForceOfficerStyle,
     approvedHeroicFantasyMaleStyle,
     approvedHeroicFantasyFemaleStyle,
     {

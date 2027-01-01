@@ -70,6 +70,10 @@ const cards: Record<
     description: "Your airman in Air Force blues and the flight cap, as a friendly chibi.",
     bannerTitle: "The Chibi Airman",
   },
+  chibi_air_force_officer: {
+    description: "Your officer in Air Force blues and the peaked service cap, as a friendly chibi.",
+    bannerTitle: "The Chibi Air Force Officer",
+  },
   heroic_fantasy_male: {
     description: "A grounded warrior sculpt with real stature.",
     bannerTitle: "The Fantasy Warrior",

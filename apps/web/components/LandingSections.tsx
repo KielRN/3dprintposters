@@ -79,6 +79,7 @@ const gallery = [
   { styleId: "chibi_navy_enlisted", img: "/landing/cards/chibi_navy_enlisted_deck.png", label: "Chibi US Navy Enlisted", desc: "Your sailor in dress blues and the white hat, as a friendly chibi." },
   { styleId: "chibi_navy_officer", img: "/landing/cards/chibi_navy_officer_pier.png", label: "Chibi US Navy Officer", desc: "Your officer in dress blues and the white-topped cap, as a friendly chibi." },
   { styleId: "chibi_air_force_enlisted", img: "/landing/cards/chibi_air_force_enlisted_airfield.png", label: "Chibi US Air Force Enlisted", desc: "Your airman in Air Force blues and the flight cap, as a friendly chibi." },
+  { styleId: "chibi_air_force_officer", img: "/landing/cards/chibi_air_force_officer_hangar.png", label: "Chibi US Air Force Officer", desc: "Your officer in Air Force blues and the peaked service cap, as a friendly chibi." },
   { styleId: "creative_lab_figure", img: "/landing/cards/super_hero_male_skyline.png", label: "Super Hero Figure - Male", desc: "A confident caped hero with a starburst emblem." },
   { styleId: "super_hero_figure_female", img: "/landing/cards/super_hero_female_rooftop.png", label: "Super Hero Figure - Female", desc: "An arms-crossed hero in deep navy, standing her ground." },
   { styleId: "heroic_fantasy_male", img: "/landing/cards/heroic_fantasy_male_mountain.png", label: "Heroic Fantasy Male", desc: "A grounded warrior sculpt with real stature." },
