@@ -40,6 +40,8 @@
     "seed:chibi-air-force-enlisted-workflow:dry-run": "npm run build && node scripts/seed-chibi-air-force-enlisted-workflow.mjs --dry-run",
     "seed:chibi-air-force-officer-workflow": "npm run build && node scripts/seed-chibi-air-force-officer-workflow.mjs",
     "seed:chibi-air-force-officer-workflow:dry-run": "npm run build && node scripts/seed-chibi-air-force-officer-workflow.mjs --dry-run",
+    "seed:chibi-marine-enlisted-workflow": "npm run build && node scripts/seed-chibi-marine-enlisted-workflow.mjs",
+    "seed:chibi-marine-enlisted-workflow:dry-run": "npm run build && node scripts/seed-chibi-marine-enlisted-workflow.mjs --dry-run",
     "repair:stale-generation-jobs": "node scripts/repair-stale-generation-jobs.mjs"
   },
   "engines": {

@@ -13,6 +13,7 @@ import {
 import {
   approvedChibiAirForceEnlistedStyle,
   approvedChibiAirForceOfficerStyle,
+  approvedChibiMarineEnlistedStyle,
   approvedChibiNavyEnlistedStyle,
   approvedChibiNavyOfficerStyle,
   approvedChibiPoliceStyle,
@@ -318,4 +319,28 @@ test("Chibi US Air Force Officer proof dresses the man in officer service dress 
   );
   assert.match(officer, /Selected figurine style: Chibi US Air Force Officer\./);
   assert.doesNotMatch(officer, /their actual clothing/);
+});
+
+test("Chibi US Marine Enlisted proof dresses the man in Blue Dress and keeps his facial hair", () => {
+  const marine = buildFigurineProofPrompt({
+    jobId: "job-1",
+    uid: "uid-1",
+    sourceImagePath: "uploads/uid-1/job-1/source.jpg",
+    proofRendering: approvedChibiMarineEnlistedStyle.proofRendering,
+    selectedStyle: approvedChibiMarineEnlistedStyle.id,
+    selectedStyleLabel: approvedChibiMarineEnlistedStyle.label,
+    stylePrompt: approvedChibiMarineEnlistedStyle.prompt,
+    proofOutfit: approvedChibiMarineEnlistedStyle.proofOutfit,
+  });
+
+  assert.match(
+    marine,
+    /^Outfit: replace the person's own clothing entirely, head to toe, with the U\.S\. Marine Corps enlisted Blue Dress uniform, worn by a man/m,
+  );
+  assert.match(
+    marine,
+    /Style prompt: The subject is male; preserve his facial hair \(beard, mustache, stubble, or clean-shaven\) exactly as in the photo\./,
+  );
+  assert.match(marine, /Selected figurine style: Chibi US Marine Enlisted\./);
+  assert.doesNotMatch(marine, /their actual clothing/);
 });

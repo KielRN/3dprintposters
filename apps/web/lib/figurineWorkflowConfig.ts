@@ -386,6 +386,42 @@ const approvedChibiAirForceOfficerStyle: WorkflowStyleConfig = {
   referenceImages: [],
 };
 
+// Chibi US Marine Enlisted mirrors Chibi US Air Force Enlisted (Chibi male
+// realistic_person + Creative Lab with a proofOutfit). Men only: the Marine
+// Corps enlisted Blue Dress uniform (midnight blue standing-collar coat with
+// red piping and seven gold buttons, white web belt, sky blue trousers with
+// the scarlet NCO stripe, white frame cap), shown at sergeant rank. Generic
+// stand-ins replace the eagle, globe, and anchor on the collar, cap, buttons
+// and waist plate, the chevrons' crossed rifles, and ribbons; DoD/branch
+// insignia need trademark licensing and raised text prints poorly.
+// Ships disabled; seed-chibi-marine-enlisted-workflow.mjs enables it in dev.
+export const chibiMarineEnlistedOutfitPrompt = [
+  "the U.S. Marine Corps enlisted Blue Dress uniform, worn by a man: a midnight blue (nearly black) wool single-breasted dress coat with a high standing collar that closes at the throat, no lapels, a smooth front with no pockets, seven smooth, plain domed gold-colored buttons with nothing stamped on them down the center, and thin red piping along the edges of the collar, down the front opening, and around the pointed cuffs;",
+  "the collar is plain dark fabric with no collar emblems, pins, or badges, nothing at all on it;",
+  "a white web belt over the coat with a plain smooth rectangular gold buckle plate with no emblem;",
+  "on each upper sleeve, a plain sergeant's rank chevron of only three simple gold V-shaped stripes pointing up on a red backing; the red patch below the stripes is empty, with no crossed rifles, rockers, or any other design;",
+  "a short row of exactly three small ribbon bars, each one solid color (red, blue, green) with no stripes, on the upper left chest;",
+  "light sky blue dress trousers (a pale powder blue, much lighter than the coat) with a sharp crease and one scarlet red stripe down the outer seam of each leg;",
+  "polished black dress shoes and bare hands with no gloves;",
+  "and the white Marine frame cap (a white-topped peaked barracks cover) with a plain glossy black visor and a plain black chin strap; its white front is completely blank, with no eagle, globe, anchor, badge, or crest; the cap is tipped back and set high on the crown so the whole forehead, eyebrows, and hairline stay visible.",
+  "The man's own hairstyle and hair length stay exactly as in the photo and show naturally below the cap, never tucked up or shortened.",
+  "The uniform carries no words, letters, numbers, or name tapes, and no official seals, branch emblems, eagles, globes, anchors, stars, shields, or other real military insignia; the chevrons, buckle, and ribbons are plain generic stand-ins. No weapons and no sword.",
+].join(" ");
+
+const approvedChibiMarineEnlistedStyle: WorkflowStyleConfig = {
+  id: "chibi_marine_enlisted",
+  label: "Chibi US Marine Enlisted",
+  productType: "figurine",
+  proofMode: "generated_options",
+  proofRendering: "realistic_person",
+  proofOutfit: chibiMarineEnlistedOutfitPrompt,
+  generationWorkflow: "creative_lab_figure",
+  prompt:
+    "The subject is male; preserve his facial hair (beard, mustache, stubble, or clean-shaven) exactly as in the photo.",
+  enabled: false,
+  referenceImages: [],
+};
+
 export const defaultFigurineWorkflowConfig: FigurineWorkflowConfig = {
   proofGenerationCount: 4,
   baseProofPrompt: [
@@ -415,6 +451,7 @@ export const defaultFigurineWorkflowConfig: FigurineWorkflowConfig = {
     approvedChibiNavyOfficerStyle,
     approvedChibiAirForceEnlistedStyle,
     approvedChibiAirForceOfficerStyle,
+    approvedChibiMarineEnlistedStyle,
     approvedHeroicFantasyMaleStyle,
     approvedHeroicFantasyFemaleStyle,
     {

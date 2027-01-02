@@ -36,6 +36,7 @@ export function isFigurineStyle(selectedStyle: string): boolean {
     "chibi_navy_officer",
     "chibi_air_force_enlisted",
     "chibi_air_force_officer",
+    "chibi_marine_enlisted",
     "heroic_fantasy_male",
     "heroic_fantasy_female",
   ]).has(normalizeSelectedStyle(selectedStyle));

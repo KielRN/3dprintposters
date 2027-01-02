@@ -24,6 +24,7 @@ const devReviewStyleIds = new Set([
   "chibi_navy_officer",
   "chibi_air_force_enlisted",
   "chibi_air_force_officer",
+  "chibi_marine_enlisted",
 ]);
 
 function hasFlag(name) {

@@ -4,11 +4,13 @@ import test from "node:test";
 import {
   approvedChibiAirForceEnlistedStyle,
   approvedChibiAirForceOfficerStyle,
+  approvedChibiMarineEnlistedStyle,
   approvedChibiNavyEnlistedStyle,
   approvedChibiNavyOfficerStyle,
   approvedChibiPoliceStyle,
   chibiAirForceEnlistedOutfitPrompt,
   chibiAirForceOfficerOutfitPrompt,
+  chibiMarineEnlistedOutfitPrompt,
   chibiNavyEnlistedOutfitPrompt,
   chibiNavyOfficerOutfitPrompt,
   chibiPoliceOutfitPrompt,
@@ -980,6 +982,63 @@ test("Chibi US Air Force Officer mirrors Chibi male with an officer service dres
     styles: [{ ...approvedChibiAirForceOfficerStyle, enabled: true }],
   });
   assert.equal(seeded.styles[0].proofOutfit, chibiAirForceOfficerOutfitPrompt);
+  assert.equal(
+    "proofOutfit" in publicFigurineWorkflowConfig(seeded).styles[0],
+    false,
+  );
+});
+
+test("Chibi US Marine Enlisted mirrors Chibi male with a Blue Dress outfit and ships disabled", () => {
+  const config = normalizeFigurineWorkflowConfig({});
+  const marine = config.styles.find(
+    (style) => style.id === "chibi_marine_enlisted",
+  );
+  const chibiMale = config.styles.find(
+    (style) => style.id === "chibi_photo_male",
+  );
+
+  assert.equal(marine.label, "Chibi US Marine Enlisted");
+  assert.equal(marine.enabled, false);
+  assert.equal(marine.proofMode, chibiMale.proofMode);
+  assert.equal(marine.proofRendering, chibiMale.proofRendering);
+  assert.equal(marine.generationWorkflow, chibiMale.generationWorkflow);
+  assert.equal(marine.provider, undefined);
+  assert.deepEqual(marine.referenceImages, []);
+  // Men only: same style prompt as Chibi male.
+  assert.equal(marine.prompt, chibiMale.prompt);
+  assert.equal(marine.proofOutfit, chibiMarineEnlistedOutfitPrompt);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /Marine Corps enlisted Blue Dress uniform, worn by a man/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /high standing collar that closes at the throat, no lapels/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /seven smooth, plain domed gold-colored buttons/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /thin red piping along the edges of the collar/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /no collar emblems, pins, or badges/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /white web belt/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /three simple gold V-shaped stripes pointing up on a red backing/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /no crossed rifles, rockers/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /light sky blue dress trousers \(a pale powder blue/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /a smooth front with no pockets/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /scarlet red stripe down the outer seam of each leg/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /white Marine frame cap/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /white front is completely blank, with no eagle, globe, anchor, badge, or crest/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /whole forehead, eyebrows, and hairline stay visible/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /no words, letters, numbers, or name tapes/);
+  assert.match(chibiMarineEnlistedOutfitPrompt, /no official seals, branch emblems, eagles, globes, anchors/);
+  for (const other of [
+    chibiAirForceEnlistedOutfitPrompt,
+    chibiAirForceOfficerOutfitPrompt,
+    chibiNavyEnlistedOutfitPrompt,
+    chibiNavyOfficerOutfitPrompt,
+  ]) {
+    assert.notEqual(chibiMarineEnlistedOutfitPrompt, other);
+  }
+  assert.ok(
+    !visibleWorkflowStyles(config).some((s) => s.id === "chibi_marine_enlisted"),
+  );
+
+  const seeded = normalizeFigurineWorkflowConfig({
+    styles: [{ ...approvedChibiMarineEnlistedStyle, enabled: true }],
+  });
+  assert.equal(seeded.styles[0].proofOutfit, chibiMarineEnlistedOutfitPrompt);
   assert.equal(
     "proofOutfit" in publicFigurineWorkflowConfig(seeded).styles[0],
     false,
